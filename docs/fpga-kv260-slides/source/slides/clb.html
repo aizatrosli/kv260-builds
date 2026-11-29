@@ -1,0 +1,30 @@
+<section id="clb">
+<div class="head">
+<p class="eyebrow">How logic is made</p>
+<h2>A LUT is a tiny memory. A flip-flop holds its answer.</h2>
+</div>
+<div style="display:flex; align-items:center; gap:20px;" class="fade">
+<div class="box" style="width:200px;"><p class="bt">6 inputs</p><p class="bs">a b c d e f</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:72px; height:36px;"></x-shape>
+<div class="box hot" style="width:340px;"><p class="bt">LUT6</p><p class="bs">64 × 1-bit memory. The inputs are the address.</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:72px; height:36px;"></x-shape>
+<div class="box cool" style="width:300px;"><p class="bt">Flip-flop</p><p class="bs">Stores the bit at the clock edge</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:72px; height:36px;"></x-shape>
+<div class="box" style="width:200px;"><p class="bt">Output</p><p class="bs">to the next LUT</p></div>
+</div>
+<div class="cols-wide" style="flex:1;">
+<ul class="bul">
+<li>The bitstream writes a truth table into each LUT.</li>
+<li>The input bits select one stored bit. That bit is the output.</li>
+<li>So one LUT6 can be any function of 6 inputs: AND, XOR, a 6-to-1 mux, or other.</li>
+<li>One CLB has 8 LUTs and 16 flip-flops, plus fast carry logic for adders.</li>
+</ul>
+<div class="card blue rise" style="--i:3;">
+<h3>Why this matters for timing</h3>
+<p class="body">The signal must go from one flip-flop, through the LUTs and wires, to the next flip-flop. It must arrive before the next clock edge.</p>
+<p class="body">More LUT levels in series means a longer delay. A longer delay means a lower clock frequency.</p>
+</div>
+</div>
+<p class="src">Source: UG574 UltraScale Architecture CLB User Guide.</p>
+<aside>A 2-input AND as a LUT stores 0001. The inputs a and b select which of the four bits comes out. A LUT6 is the same idea with 64 entries. Wide functions use several LUTs in series, which adds delay.</aside>
+</section>

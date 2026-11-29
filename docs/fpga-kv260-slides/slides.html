@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How FPGAs work on the KV260</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+* { margin: 0; box-sizing: content-box; }
+html { background: #0B151C; }
+body > section { width: 1920px; height: 1080px; overflow: hidden; box-sizing: border-box; position: relative; margin: 0 auto 24px; }
+aside { display: none; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border-top: 2px solid #0003; }
+th, td { padding: .35em .6em; text-align: left; border-bottom: 2px solid #0003; }
+th { font-weight: 600; }
+x-shape { display: block; }
+x-shape[kind="arrow-right"] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%); }
+x-shape[kind="arrow-left"] { clip-path: polygon(100% 30%, 40% 30%, 40% 0, 0 50%, 40% 100%, 40% 70%, 100% 70%); }
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html { background: none; }
+  body { zoom: 1 !important; }
+  body > section { margin: 0; break-after: page; }
+  .rise, .fade { animation: none !important; }
+}
+:root {
+  --dark: #10202A;
+  --light: #F4F2EC;
+  --ink: #1B2A33;
+  --soft: #4A5862;
+  --soft-d: #B9C7CF;
+  --panel: #E6E2D7;
+  --panel-d: #1B3240;
+  --orange: #A8471B;
+  --orange-d: #F08A4B;
+  --blue: #1F6E8F;
+  --blue-d: #6CC3E0;
+  --code-bg: #0B151C;
+}
+
+body { font-family: 'Inter', Arial, sans-serif; color: var(--ink); }
+
+section {
+  background: var(--light);
+  color: var(--ink);
+  padding: 128px 128px 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  counter-increment: page;
+}
+section::after {
+  content: counter(page);
+  position: absolute;
+  right: 128px;
+  bottom: 64px;
+  font-size: 24px;
+  color: var(--soft);
+}
+section.dark { background: var(--dark); color: var(--light); }
+section.dark::after { color: var(--soft-d); }
+section.statement { background: var(--orange); color: var(--light); }
+section.statement::after { color: var(--light); }
+
+h1 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 104px; font-weight: 700; line-height: 1.05; letter-spacing: -1px; }
+h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 60px; font-weight: 700; line-height: 1.1; color: var(--ink); }
+.dark h2 { color: var(--light); }
+h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 36px; font-weight: 600; line-height: 1.2; }
+p { font-size: 30px; line-height: 1.4; }
+li { font-size: 30px; line-height: 1.4; }
+
+.eyebrow { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; font-weight: 600; letter-spacing: 2px; color: var(--orange); text-transform: uppercase; }
+.dark .eyebrow { color: var(--orange-d); }
+.statement .eyebrow { color: var(--light); }
+.lede { font-size: 36px; line-height: 1.35; color: var(--soft); }
+.dark .lede { color: var(--soft-d); }
+.statement .lede { color: var(--light); }
+.soft { color: var(--soft); }
+.dark .soft { color: var(--soft-d); }
+.head { display: flex; flex-direction: column; gap: 12px; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+.cols-wide { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+
+.card { background: var(--panel); border-radius: 16px; padding: 28px 32px; display: flex; flex-direction: column; gap: 10px; border-top: 6px solid var(--orange); }
+.card.blue { border-top: 6px solid var(--blue); }
+.dark .card { background: var(--panel-d); border-top: 6px solid var(--orange-d); }
+.dark .card.blue { border-top: 6px solid var(--blue-d); }
+.card .body { font-size: 26px; line-height: 1.4; color: var(--soft); }
+.dark .card .body { color: var(--soft-d); }
+.card .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 64px; font-weight: 700; line-height: 1; color: var(--orange); }
+.card.blue .num { color: var(--blue); }
+.dark .card .num { color: var(--orange-d); }
+.card .tag { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; color: var(--blue); }
+.dark .card .tag { color: var(--blue-d); }
+
+.bul { display: flex; flex-direction: column; gap: 14px; padding-left: 36px; }
+.bul li { font-size: 30px; }
+.bul.sm li { font-size: 27px; }
+
+.code { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.55; background: var(--code-bg); color: #D9E4EA; padding: 28px 32px; border-radius: 12px; }
+.code .c { color: #8FA3AE; }
+.code .k { color: #F08A4B; }
+
+.src { position: absolute; left: 128px; bottom: 64px; width: 1460px; font-size: 24px; color: var(--soft); }
+.dark .src { color: var(--soft-d); }
+
+.callout { background: var(--dark); color: var(--light); border-radius: 16px; padding: 28px 36px; font-size: 30px; line-height: 1.4; }
+.dark .callout { background: var(--orange); }
+
+.tbl { font-size: 26px; color: var(--ink); }
+.tbl-lg { font-size: 30px; color: var(--ink); }
+
+/* boxes used in drawn diagrams */
+.box { background: var(--panel); border: 3px solid var(--ink); border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; }
+.box .bt { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 28px; font-weight: 700; text-align: center; }
+.box .bs { font-size: 24px; color: var(--soft); text-align: center; }
+.box.hot { background: #F6D9C8; border-color: var(--orange); }
+.box.cool { background: #D3E6EE; border-color: var(--blue); }
+.arrow { background: var(--ink); width: 64px; height: 32px; }
+.arrow.o { background: var(--orange); }
+.arrow.b { background: var(--blue); }
+
+.big { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 120px; font-weight: 700; line-height: 1; }
+
+.rise { animation: rise 520ms ease-out both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0px); }
+}
+.fade { animation: fadein 700ms ease-out both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes fadein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+</style>
+</head>
+<body>
+<section id="cover" class="dark" style="justify-content:center;">
+<div style="display:grid; grid-template-columns:1fr 600px; gap:64px; align-items:center;">
+<div class="stack" style="gap:32px;">
+<p class="eyebrow">AMD Kria KV260 · XCK26 Zynq UltraScale+ MPSoC</p>
+<h1 class="rise">How an FPGA works, seen through the KV260</h1>
+<p class="lede rise" style="--i:2;">The hardware, the development lifecycle, the common gotchas, and the ways to make a design faster.</p>
+<p class="soft" style="font-size:24px;">Text style: about 80% ASD-STE100 Simplified Technical English. Examples come from the kv260-builds repo.</p>
+</div>
+<svg class="fade" style="--i:2;" aria-label="A grid of logic cells. Some cells are orange and blue to show a configured circuit." width="600" height="600" viewBox="0 0 600 600">
+<g fill="#1B3240">
+<rect x="0" y="0" width="64" height="64" rx="8"/><rect x="76" y="0" width="64" height="64" rx="8"/><rect x="152" y="0" width="64" height="64" rx="8"/><rect x="228" y="0" width="64" height="64" rx="8"/><rect x="304" y="0" width="64" height="64" rx="8"/><rect x="380" y="0" width="64" height="64" rx="8"/><rect x="456" y="0" width="64" height="64" rx="8"/><rect x="532" y="0" width="64" height="64" rx="8"/>
+<rect x="0" y="76" width="64" height="64" rx="8"/><rect x="228" y="76" width="64" height="64" rx="8"/><rect x="304" y="76" width="64" height="64" rx="8"/><rect x="456" y="76" width="64" height="64" rx="8"/><rect x="532" y="76" width="64" height="64" rx="8"/>
+<rect x="0" y="152" width="64" height="64" rx="8"/><rect x="76" y="152" width="64" height="64" rx="8"/><rect x="380" y="152" width="64" height="64" rx="8"/><rect x="456" y="152" width="64" height="64" rx="8"/><rect x="532" y="152" width="64" height="64" rx="8"/>
+<rect x="0" y="228" width="64" height="64" rx="8"/><rect x="76" y="228" width="64" height="64" rx="8"/><rect x="152" y="228" width="64" height="64" rx="8"/><rect x="532" y="228" width="64" height="64" rx="8"/>
+<rect x="0" y="304" width="64" height="64" rx="8"/><rect x="152" y="304" width="64" height="64" rx="8"/><rect x="228" y="304" width="64" height="64" rx="8"/><rect x="304" y="304" width="64" height="64" rx="8"/><rect x="532" y="304" width="64" height="64" rx="8"/>
+<rect x="0" y="380" width="64" height="64" rx="8"/><rect x="76" y="380" width="64" height="64" rx="8"/><rect x="152" y="380" width="64" height="64" rx="8"/><rect x="228" y="380" width="64" height="64" rx="8"/><rect x="456" y="380" width="64" height="64" rx="8"/><rect x="532" y="380" width="64" height="64" rx="8"/>
+<rect x="0" y="456" width="64" height="64" rx="8"/><rect x="76" y="456" width="64" height="64" rx="8"/><rect x="152" y="456" width="64" height="64" rx="8"/><rect x="228" y="456" width="64" height="64" rx="8"/><rect x="304" y="456" width="64" height="64" rx="8"/><rect x="380" y="456" width="64" height="64" rx="8"/><rect x="456" y="456" width="64" height="64" rx="8"/><rect x="532" y="456" width="64" height="64" rx="8"/>
+<rect x="0" y="532" width="64" height="64" rx="8"/><rect x="76" y="532" width="64" height="64" rx="8"/><rect x="152" y="532" width="64" height="64" rx="8"/><rect x="228" y="532" width="64" height="64" rx="8"/><rect x="304" y="532" width="64" height="64" rx="8"/><rect x="380" y="532" width="64" height="64" rx="8"/><rect x="456" y="532" width="64" height="64" rx="8"/><rect x="532" y="532" width="64" height="64" rx="8"/>
+</g>
+<g fill="#F08A4B">
+<rect x="76" y="76" width="64" height="64" rx="8"/><rect x="152" y="76" width="64" height="64" rx="8"/><rect x="152" y="152" width="64" height="64" rx="8"/><rect x="228" y="152" width="64" height="64" rx="8"/><rect x="304" y="152" width="64" height="64" rx="8"/><rect x="304" y="228" width="64" height="64" rx="8"/>
+</g>
+<g fill="#6CC3E0">
+<rect x="380" y="76" width="64" height="64" rx="8"/><rect x="228" y="228" width="64" height="64" rx="8"/><rect x="380" y="228" width="64" height="64" rx="8"/><rect x="456" y="228" width="64" height="64" rx="8"/><rect x="76" y="304" width="64" height="64" rx="8"/><rect x="380" y="304" width="64" height="64" rx="8"/><rect x="456" y="304" width="64" height="64" rx="8"/><rect x="304" y="380" width="64" height="64" rx="8"/><rect x="380" y="380" width="64" height="64" rx="8"/>
+</g>
+</svg>
+</div>
+<aside>This deck explains the FPGA on the KV260 in four parts. Part 1 is the hardware. Part 2 is the development lifecycle. Part 3 is the gotchas. Part 4 is speed. The text uses short sentences and active voice, in the ASD-STE100 style.</aside>
+</section>
+<section id="map">
+<div class="head">
+<p class="eyebrow">The plan</p>
+<h2>This deck has four parts</h2>
+</div>
+<div class="grid4" style="flex:1;">
+<div class="card rise" style="--i:1;"><p class="num">1</p><h3>The hardware</h3><p class="body">What an FPGA is. The PS and the PL. LUTs, flip-flops, DSPs, BRAM, URAM, AXI and clocks on the XCK26.</p></div>
+<div class="card rise" style="--i:2;"><p class="num">2</p><h3>The lifecycle</h3><p class="body">The eight steps from RTL to a running design: simulation, synthesis, implementation, timing, bitstream, deploy and debug.</p></div>
+<div class="card rise" style="--i:3;"><p class="num">3</p><h3>The gotchas</h3><p class="body">The errors that cost days. Some are in the RTL. Some are on the KV260 board. Each has a prevention.</p></div>
+<div class="card rise" style="--i:4;"><p class="num">4</p><h3>Speed</h3><p class="body">Pipelining, parallelism, memory bandwidth, DMA and overlap. The tpuv1 TPU in this repo is the example.</p></div>
+</div>
+<p class="callout">Each part uses real numbers from AMD documents and from the kv260-builds repo. The source of each fact is on its slide.</p>
+<aside>Use this slide to set the agenda. Each card is one section of the deck.</aside>
+</section>
+<section id="fpga-idea">
+<div class="head">
+<p class="eyebrow">The main idea</p>
+<h2>A CPU runs a program. An FPGA is the circuit.</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="card blue rise" style="--i:1;">
+<p class="tag">CPU · the PS side of the KV260</p>
+<h3>One instruction after the other</h3>
+<ul class="bul sm">
+<li>The CPU reads an instruction, does it, then reads the next one.</li>
+<li>The hardware is fixed. Only the program changes.</li>
+<li>The four A53 cores run at up to 1333 MHz.</li>
+</ul>
+</div>
+<div class="card rise" style="--i:2;">
+<p class="tag">FPGA · the PL side of the KV260</p>
+<h3>Many small circuits at the same time</h3>
+<ul class="bul sm">
+<li>The PL is a grid of logic blocks and programmable wires.</li>
+<li>A bitstream sets each block and each wire switch.</li>
+<li>All parts of the circuit operate at each clock edge, in parallel.</li>
+</ul>
+</div>
+</div>
+<p class="callout">Speed comes from parallel hardware, not from a fast clock. At 100 MHz, the tpuv1 array does 256 multiply-accumulates in each cycle.</p>
+<p class="src">Sources: DS987 Processing System (A53 FMAX); tpuv1 README (100 MHz, 16×16 array).</p>
+<aside>The key mental model. On a CPU you change the instructions. On an FPGA you change the hardware itself. The PL does not fetch instructions unless you build a processor in it.</aside>
+</section>
+<section id="kit">
+<div class="head">
+<p class="eyebrow">The board</p>
+<h2>The KV260 is a K26 SOM on a vision carrier card</h2>
+</div>
+<table class="tbl-lg">
+<tr><th style="width:24%;">Item</th><th>KV260 value</th></tr>
+<tr><td>Chip (SoC)</td><td>Zynq UltraScale+ MPSoC XCK26-SFVC784-2LV, speed grade -2, VCCINT 0.72 V</td></tr>
+<tr><td>Processors (PS)</td><td>4× Cortex-A53 at 1333 MHz, 2× Cortex-R5F at 533 MHz, Mali-400 MP2 GPU</td></tr>
+<tr><td>Memory</td><td>4 GB DDR4, 64 bits wide, 2400 Mb/s, non-ECC</td></tr>
+<tr><td>Boot</td><td>64 MB QSPI (boot firmware) and a microSD card (Ubuntu). The KV260 SOM has no eMMC.</td></tr>
+<tr><td>PL I/O on the carrier</td><td>1 Pmod header (the only general-purpose PL GPIO), 3 camera connectors (MIPI)</td></tr>
+<tr><td>Other I/O</td><td>HDMI 1.4, DisplayPort 1.2a, 4× USB 3.0, 1 Gb Ethernet, JTAG/UART on micro-USB J4</td></tr>
+<tr><td>Power and cooling</td><td>12 V, 3 A input. The fansink removes up to 15 W.</td></tr>
+</table>
+<p class="src">Sources: DS986 Product Details, Power, Thermal; DS987 Functional Overview; UG1089 Interfaces. Summary in the repo README.</p>
+<aside>The SOM holds the chip, DDR4 and QSPI. The carrier card holds the connectors. On the KV260 the PL reaches the outside world mostly through the Pmod header and the camera connectors.</aside>
+</section>
+<section id="ps-pl">
+<div class="head">
+<p class="eyebrow">Inside the XCK26</p>
+<h2>Two halves on one chip: the PS and the PL</h2>
+</div>
+<div style="display:grid; grid-template-columns:1fr 360px 1fr; gap:24px; align-items:stretch;">
+<div class="card blue rise" style="--i:1; gap:16px;">
+<h3>PS · Processing System</h3>
+<p class="body">A fixed Arm computer. It boots Linux.</p>
+<div class="grid2" style="gap:12px;">
+<div class="box cool"><p class="bt">APU</p><p class="bs">4× A53</p></div>
+<div class="box cool"><p class="bt">RPU</p><p class="bs">2× R5F</p></div>
+<div class="box cool"><p class="bt">GPU</p><p class="bs">Mali-400</p></div>
+<div class="box cool"><p class="bt">DDRC</p><p class="bs">to 4 GB DDR4</p></div>
+<div class="box cool"><p class="bt">PMU, CSU</p><p class="bs">power, boot</p></div>
+<div class="box cool"><p class="bt">I/O</p><p class="bs">USB, GEM, SD</p></div>
+</div>
+</div>
+<div class="stack fade" style="--i:3; justify-content:center; gap:24px;">
+<p class="eyebrow" style="text-align:center;">AXI ports</p>
+<div class="stack" style="gap:6px; align-items:center;"><p style="font-size:24px; text-align:center;"><b>HPM0/1_FPD</b><br>PS controls the PL</p><x-shape kind="arrow-right" class="arrow b" style="width:200px; height:40px;"></x-shape></div>
+<div class="stack" style="gap:6px; align-items:center;"><x-shape kind="arrow-left" class="arrow o" style="width:200px; height:40px;"></x-shape><p style="font-size:24px; text-align:center;"><b>HP0–3, HPC0/1, ACP</b><br>PL reads and writes DDR</p></div>
+<div class="stack" style="gap:6px; align-items:center;"><x-shape kind="arrow-right" class="arrow" style="width:200px; height:40px;"></x-shape><p style="font-size:24px; text-align:center;"><b>pl_clk, pl_resetn, IRQ</b></p></div>
+</div>
+<div class="card rise" style="--i:2; gap:16px;">
+<h3>PL · Programmable Logic</h3>
+<p class="body">The FPGA fabric. Your bitstream goes here.</p>
+<div class="grid2" style="gap:12px;">
+<div class="box hot"><p class="bt">CLB</p><p class="bs">LUT + FF</p></div>
+<div class="box hot"><p class="bt">DSP48E2</p><p class="bs">multiply-add</p></div>
+<div class="box hot"><p class="bt">BRAM</p><p class="bs">36 Kb blocks</p></div>
+<div class="box hot"><p class="bt">URAM</p><p class="bs">288 Kb blocks</p></div>
+<div class="box hot"><p class="bt">CMT</p><p class="bs">MMCM, PLL</p></div>
+<div class="box hot"><p class="bt">I/O banks</p><p class="bs">HDA, HPA</p></div>
+</div>
+</div>
+</div>
+<p class="src">Sources: UG1085 Zynq UltraScale+ TRM (PS-PL interfaces); DS987 Processing System, Programmable Logic.</p>
+<aside>The PS and PL share one die. The PS masters the PL through HPM ports for control registers. The PL masters DDR through HP or HPC ports for data. The PS also gives the PL its clocks, resets and interrupts.</aside>
+</section>
+<section id="blocks">
+<div class="head">
+<p class="eyebrow">PL resources</p>
+<h2>The building blocks of the XCK26 fabric</h2>
+</div>
+<div class="grid3" style="flex:1;">
+<div class="card rise" style="--i:1;"><p class="num">117,120</p><h3>LUTs</h3><p class="body">6-input lookup tables. Each one makes any logic function of 6 inputs.</p></div>
+<div class="card rise" style="--i:2;"><p class="num">234,240</p><h3>Flip-flops</h3><p class="body">Each one holds one bit from one clock edge to the next.</p></div>
+<div class="card rise" style="--i:3;"><p class="num">1,248</p><h3>DSP48E2 slices</h3><p class="body">A 27×18 multiplier and a 48-bit adder. Use them for all math.</p></div>
+<div class="card blue rise" style="--i:4;"><p class="num">5.1 Mb</p><h3>Block RAM</h3><p class="body">144 blocks of 36 Kb. Dual-port. For FIFOs, buffers and ROMs.</p></div>
+<div class="card blue rise" style="--i:5;"><p class="num">18 Mb</p><h3>UltraRAM</h3><p class="body">64 blocks of 288 Kb, 72 bits wide. For large buffers and weights.</p></div>
+<div class="card blue rise" style="--i:6;"><p class="num">2.9 MB</p><h3>All on-chip RAM</h3><p class="body">BRAM plus URAM. This is the budget for a model that stays on chip.</p></div>
+</div>
+<p class="src">Source: DS987 Programmable Logic, Table 1. The 2.9 MB total is calculated in the repo README.</p>
+<aside>Count these resources first when you plan a design. The jepa-tpu work found that a hard-coded model on this board must be about 1 to 1.5 million INT8 parameters, because of the 2.9 MB of on-chip RAM.</aside>
+</section>
+<section id="clb">
+<div class="head">
+<p class="eyebrow">How logic is made</p>
+<h2>A LUT is a tiny memory. A flip-flop holds its answer.</h2>
+</div>
+<div style="display:flex; align-items:center; gap:20px;" class="fade">
+<div class="box" style="width:200px;"><p class="bt">6 inputs</p><p class="bs">a b c d e f</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:72px; height:36px;"></x-shape>
+<div class="box hot" style="width:340px;"><p class="bt">LUT6</p><p class="bs">64 × 1-bit memory. The inputs are the address.</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:72px; height:36px;"></x-shape>
+<div class="box cool" style="width:300px;"><p class="bt">Flip-flop</p><p class="bs">Stores the bit at the clock edge</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:72px; height:36px;"></x-shape>
+<div class="box" style="width:200px;"><p class="bt">Output</p><p class="bs">to the next LUT</p></div>
+</div>
+<div class="cols-wide" style="flex:1;">
+<ul class="bul">
+<li>The bitstream writes a truth table into each LUT.</li>
+<li>The input bits select one stored bit. That bit is the output.</li>
+<li>So one LUT6 can be any function of 6 inputs: AND, XOR, a 6-to-1 mux, or other.</li>
+<li>One CLB has 8 LUTs and 16 flip-flops, plus fast carry logic for adders.</li>
+</ul>
+<div class="card blue rise" style="--i:3;">
+<h3>Why this matters for timing</h3>
+<p class="body">The signal must go from one flip-flop, through the LUTs and wires, to the next flip-flop. It must arrive before the next clock edge.</p>
+<p class="body">More LUT levels in series means a longer delay. A longer delay means a lower clock frequency.</p>
+</div>
+</div>
+<p class="src">Source: UG574 UltraScale Architecture CLB User Guide.</p>
+<aside>A 2-input AND as a LUT stores 0001. The inputs a and b select which of the four bits comes out. A LUT6 is the same idea with 64 entries. Wide functions use several LUTs in series, which adds delay.</aside>
+</section>
+<section id="memory">
+<div class="head">
+<p class="eyebrow">Memory</p>
+<h2>Near memory is fast. Far memory is big.</h2>
+</div>
+<table class="tbl">
+<tr><th style="width:24%;">Memory</th><th style="width:20%;">Size on the KV260</th><th style="width:22%;">Read latency</th><th>Use it for</th></tr>
+<tr><td>Flip-flops</td><td>234,240 bits</td><td>0 (same cycle)</td><td>Pipeline stages, state, counters</td></tr>
+<tr><td>Distributed RAM (LUTRAM)</td><td>3.5 Mb</td><td>0 to 1 cycle</td><td>Small FIFOs, small lookup tables</td></tr>
+<tr><td>Block RAM (BRAM)</td><td>5.1 Mb</td><td>1 to 2 cycles</td><td>FIFOs, line buffers, ROMs</td></tr>
+<tr><td>UltraRAM (URAM)</td><td>18 Mb</td><td>1 cycle, more with output registers</td><td>Large buffers, model weights</td></tr>
+<tr><td>DDR4, through the PS</td><td>4 GB</td><td>Tens to hundreds of cycles</td><td>Frames, datasets, anything large</td></tr>
+</table>
+<div class="grid2">
+<div class="card rise" style="--i:1;"><p class="num">19.2 GB/s</p><p class="body">Peak DDR4 bandwidth: 64 bits × 2400 MT/s. All PS and PL masters share it.</p></div>
+<div class="card blue rise" style="--i:2;"><p class="num">1 MiB</p><p class="body">The tpuv1 Unified Buffer. It uses most of the 10.8 Mb of RAM that tpuv1 needs.</p></div>
+</div>
+<p class="src">Sources: DS987 Programmable Logic and Functional Overview; UG573 Memory Resources; jepa-tpu README. Latencies are typical values, not limits.</p>
+<aside>Rule of thumb: keep the data that you use often in BRAM or URAM. Use DDR only for large data, and read it in long bursts.</aside>
+</section>
+<section id="axi">
+<div class="head">
+<p class="eyebrow">Interconnect</p>
+<h2>AXI is the language that blocks use to talk</h2>
+</div>
+<div class="grid3">
+<div class="card rise" style="--i:1;"><p class="tag">AXI4</p><h3>Memory-mapped bursts</h3><p class="body">Address plus up to 256 data beats. Use it for DMA and DDR access.</p></div>
+<div class="card rise" style="--i:2;"><p class="tag">AXI4-Lite</p><h3>Single registers</h3><p class="body">One 32-bit read or write at a time. Use it for control registers.</p></div>
+<div class="card rise" style="--i:3;"><p class="tag">AXI4-Stream</p><h3>A flow of data</h3><p class="body">No address. Data moves from one block to the next. Use it in pipelines.</p></div>
+</div>
+<div class="cols-wide" style="flex:1; align-items:center;">
+<div class="stack">
+<h3>The VALID / READY handshake</h3>
+<p>The sender sets VALID when its data is ready. The receiver sets READY when it can take data. A transfer occurs only on a clock edge where both are high.</p>
+<p class="soft">Do not make VALID wait for READY. This can stop the bus for all time.</p>
+</div>
+<div class="fade" style="--i:4; display:flex; flex-direction:column; gap:8px;">
+<div style="display:flex; gap:16px; align-items:center;">
+<div style="display:flex; flex-direction:column; width:110px;">
+<div style="height:80px; display:flex; align-items:center;"><p style="font-size:24px;">clk</p></div>
+<div style="height:80px; display:flex; align-items:center;"><p style="font-size:24px; color:#1F6E8F;"><b>VALID</b></p></div>
+<div style="height:80px; display:flex; align-items:center;"><p style="font-size:24px; color:#A8471B;"><b>READY</b></p></div>
+</div>
+<svg aria-label="Waveform: clock, VALID and READY. The transfer occurs at the one edge where both are high." width="620" height="240" viewBox="0 0 620 240">
+<rect x="270" y="0" width="50" height="240" fill="#A8471B" opacity="0.16"/>
+<path d="M10 60 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40" stroke="#1B2A33" stroke-width="4" fill="none"/>
+<path d="M10 140 h120 v-40 h200 v40 h280" stroke="#1F6E8F" stroke-width="6" fill="none"/>
+<path d="M10 220 h200 v-40 h120 v40 h280" stroke="#A8471B" stroke-width="6" fill="none"/>
+</svg>
+</div>
+<p style="font-size:24px; padding-left:340px;" class="soft">Transfer: both high at this edge</p>
+</div>
+</div>
+<p class="src">Sources: Arm AMBA AXI and ACE Protocol Specification (IHI 0022); UG1037 Vivado AXI Reference Guide.</p>
+<aside>Most PL blocks in Vivado use AXI. Use AXI4-Lite for the control registers that the CPU reads and writes. Use AXI4 for DMA to DDR. Use AXI4-Stream between processing stages.</aside>
+</section>
+<section id="clocks">
+<div class="head">
+<p class="eyebrow">Clocks and resets</p>
+<h2>Each clock makes a domain. Crossings need care.</h2>
+</div>
+<div class="cols" style="flex:1;">
+<ul class="bul">
+<li>The PS gives the PL four clocks: pl_clk0 to pl_clk3.</li>
+<li>The PL has 4 clock management tiles (CMTs). Use their MMCMs and PLLs to make other frequencies.</li>
+<li>tpuv1 uses pl_clk0 at 100 MHz and pl_resetn0.</li>
+<li>Release reset synchronously to its clock. The Processor System Reset IP does this.</li>
+</ul>
+<div class="stack">
+<div style="display:flex; align-items:center; gap:16px;" class="fade">
+<div class="box cool" style="width:180px;"><p class="bt">Domain A</p><p class="bs">100 MHz</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:48px; height:28px;"></x-shape>
+<div class="box hot" style="width:230px;"><p class="bt">Synchronizer</p><p class="bs">2 flip-flops or async FIFO</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:48px; height:28px;"></x-shape>
+<div class="box cool" style="width:180px;"><p class="bt">Domain B</p><p class="bs">200 MHz</p></div>
+</div>
+<div class="card rise" style="--i:2;">
+<h3>Clock domain crossing (CDC)</h3>
+<p class="body">A signal from one domain can change near the clock edge of the other domain. Then the flip-flop can become metastable.</p>
+<p class="body">For one bit, use two flip-flops in series. For data words, use an asynchronous FIFO or a handshake. Run report_cdc in Vivado.</p>
+</div>
+</div>
+</div>
+<p class="src">Sources: UG1085 Zynq UltraScale+ TRM (PL clocks); DS987 Programmable Logic (4 CMTs); UG949 UltraFast Design Methodology (CDC); tpuv1 kv260_ps.tcl.</p>
+<aside>CDC bugs are rare and random. Simulation does not usually find them. Use the structures on this slide and check them with report_cdc.</aside>
+</section>
+<section id="life-div" class="dark" style="justify-content:center;" data-transition="fade">
+<p class="eyebrow">Part 2</p>
+<h1 class="rise" style="width:1400px;">The FPGA development lifecycle</h1>
+<p class="lede rise" style="--i:2; width:1300px;">From a text file to a circuit that runs on the board. Eight steps. Each step makes a file that the next step uses.</p>
+<aside>Part 2 walks through the full flow on the KV260 with Vivado and Ubuntu for Kria.</aside>
+</section>
+<section id="flow">
+<div class="head">
+<p class="eyebrow">The lifecycle</p>
+<h2>Eight steps from an idea to running hardware</h2>
+</div>
+<div class="stack" style="gap:28px;">
+<div style="display:flex; align-items:center; gap:14px;">
+<div class="card rise" style="--i:1; flex:1;"><p class="tag">1 · Specify</p><p class="body">Interfaces, clock, resources, the golden model</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card rise" style="--i:2; flex:1;"><p class="tag">2 · Write RTL</p><p class="body">SystemVerilog or Verilog → .sv files</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card rise" style="--i:3; flex:1;"><p class="tag">3 · Simulate</p><p class="body">Verilator testbench → pass/fail, waveforms</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card rise" style="--i:4; flex:1;"><p class="tag">4 · Synthesize</p><p class="body">Vivado synth_design → netlist .dcp</p></div>
+</div>
+<div style="display:flex; align-items:center; gap:14px;">
+<div class="card blue rise" style="--i:5; flex:1;"><p class="tag">5 · Implement</p><p class="body">Place and route → routed .dcp</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card blue rise" style="--i:6; flex:1;"><p class="tag">6 · Close timing</p><p class="body">WNS, TNS, WHS all OK → timing report</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card blue rise" style="--i:7; flex:1;"><p class="tag">7 · Bitstream</p><p class="body">.bit → bootgen → .bit.bin + .dtbo</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card blue rise" style="--i:8; flex:1;"><p class="tag">8 · Deploy, debug</p><p class="body">xmutil loadapp, ILA, perf counters</p></div>
+</div>
+</div>
+<p class="callout">If a step fails, go back. The most frequent loop is from step 6 (timing) to step 2 (RTL). The most expensive bug is one that step 3 did not find.</p>
+<p class="src">Sources: UG892 Vivado Design Flows Overview; UG949 UltraFast Design Methodology; repo tpu-stack/bringup/BRINGUP.md (Vivado 2025.2 for tpuv1).</p>
+<aside>Steps 1 to 3 run on any PC with free tools. Steps 4 to 7 need Vivado. Step 8 runs on the KV260 with Ubuntu for Kria.</aside>
+</section>
+<section id="rtl-sim">
+<div class="head">
+<p class="eyebrow">Steps 2 and 3</p>
+<h2>Write the RTL, then prove it in simulation</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="stack" style="gap:24px;">
+<ul class="bul sm">
+<li>Write the design in SystemVerilog. Write one module for each function.</li>
+<li>Write a testbench. It sends inputs and compares outputs to a golden model.</li>
+<li>Use Verilator to compile the RTL into a fast C++ model.</li>
+<li>Run all tests before synthesis. A bug costs minutes here and days on the board.</li>
+</ul>
+<div class="code">
+<span class="c"># build and run one testbench</span><br>
+verilator --binary -j 0 --trace -Wall \<br>
+&#160;&#160;--top-module tb_tpu_core \<br>
+&#160;&#160;tb/tb_tpu_core.sv rtl/*.sv<br>
+./obj_dir/Vtb_tpu_core
+</div>
+</div>
+<div class="stack" style="gap:24px;">
+<div class="card blue rise" style="--i:1;">
+<p class="tag">In this repo</p>
+<p class="body">tpuv1 testbenches: <b>5/5</b>, <b>37/37</b> and <b>62/62</b> pass. The JEPA encoder: all <b>73</b> matmuls and <b>31,744</b> vector-unit rows are bit-exact.</p>
+</div>
+<div class="card rise" style="--i:2;">
+<p class="tag">Gotcha</p>
+<p class="body">Use Verilator 5.030 or newer. Ubuntu’s 5.020 miscompiles the PULP axi_xbar address map. Then every AXI write returns DECERR.</p>
+</div>
+</div>
+</div>
+<p class="src">Sources: Verilator 5 manual (--binary); repo jepa-tpu/README.md, section 1 and 4.</p>
+<aside>Verilator is free and fast. It is cycle-based, so it does not model delays. Use a golden model in Python or C++ and compare bit for bit, as the jepa-tpu work does.</aside>
+</section>
+<section id="synth-impl">
+<div class="head">
+<p class="eyebrow">Steps 4 and 5</p>
+<h2>Synthesis makes a netlist. Implementation places it.</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="stack" style="gap:24px;">
+<div class="card rise" style="--i:1;">
+<h3>Synthesis</h3>
+<p class="body">Vivado reads the RTL. It makes a netlist of LUTs, flip-flops, DSPs and RAMs.</p>
+<p class="body">Read report_utilization. Make sure that the design fits. Read all warnings: a latch or a removed signal is often a bug.</p>
+</div>
+<div class="card blue rise" style="--i:2;">
+<h3>Implementation</h3>
+<p class="body">Placement puts each cell on a site of the die. Routing connects the cells with real wires. After routing, the delays are real.</p>
+</div>
+</div>
+<div class="stack" style="gap:24px;">
+<div class="code">
+synth_design -top kv260_top \<br>
+&#160;&#160;-part xck26-sfvc784-2LV-c<br>
+opt_design<br>
+place_design<br>
+phys_opt_design<br>
+route_design<br>
+report_timing_summary -file timing.rpt<br>
+report_utilization -file util.rpt
+</div>
+<table class="tbl">
+<tr><th style="width:40%;">tpuv1 at 100 MHz</th><th style="width:30%;">Used</th><th>Of XCK26</th></tr>
+<tr><td>LUT</td><td>32.2k</td><td>27%</td></tr>
+<tr><td>DSP</td><td>328</td><td>26%</td></tr>
+<tr><td>BRAM36 / URAM</td><td>44 / 32</td><td>31% / 50%</td></tr>
+</table>
+</div>
+</div>
+<p class="src">Sources: UG901 Vivado Synthesis; UG904 Vivado Implementation; tpuv1 README (resource use), quoted in tpu-stack/bringup/BRINGUP.md.</p>
+<aside>In project mode, the Vivado GUI runs these same commands. Non-project Tcl, as shown, is easier to repeat and to put in version control.</aside>
+</section>
+<section id="timing">
+<div class="head">
+<p class="eyebrow">Step 6</p>
+<h2>Timing closure: every path must arrive in time</h2>
+</div>
+<div class="cols-wide" style="flex:1;">
+<div class="stack" style="gap:28px;">
+<div style="display:flex; align-items:center; gap:14px;" class="fade">
+<div class="box cool" style="width:120px;"><p class="bt">FF</p><p class="bs">launch</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="box hot" style="width:300px;"><p class="bt">LUTs + wires</p><p class="bs">data path delay</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="box cool" style="width:120px;"><p class="bt">FF</p><p class="bs">capture</p></div>
+</div>
+<p class="callout" style="font-family:'JetBrains Mono', 'Courier New', monospace; font-size:28px;">slack = required time − arrival time<br>At 100 MHz, the budget is 10 ns. At 200 MHz, it is 5 ns.</p>
+<div class="grid3">
+<div class="card rise" style="--i:1;"><p class="num" style="font-size:40px;">WNS ≥ 0</p><p class="body">Worst setup slack</p></div>
+<div class="card rise" style="--i:2;"><p class="num" style="font-size:40px;">TNS = 0</p><p class="body">Sum of all failing setup slack</p></div>
+<div class="card rise" style="--i:3;"><p class="num" style="font-size:40px;">WHS ≥ 0</p><p class="body">Worst hold slack</p></div>
+</div>
+</div>
+<div class="stack" style="gap:20px;">
+<h3>If WNS is negative</h3>
+<ul class="bul sm">
+<li>Add a pipeline register on the long path.</li>
+<li>Use the internal registers of DSPs and RAMs.</li>
+<li>Reduce fanout. Duplicate the source register.</li>
+<li>Constrain every clock and every I/O in the XDC file.</li>
+<li>Run phys_opt_design. Try other strategies after you fix the RTL.</li>
+</ul>
+<p class="soft" style="font-size:26px;"><b>Do not use a bitstream that fails timing.</b> It can work on the bench and fail when the chip is hot.</p>
+</div>
+</div>
+<p class="src">Sources: UG906 Vivado Design Analysis and Closure Techniques; UG903 Using Constraints; UG949 UltraFast Design Methodology.</p>
+<aside>Setup failures depend on the clock period, so a slower clock fixes them. Hold failures do not depend on the clock period. Fix them in the design or let the router add delay.</aside>
+</section>
+<section id="bitstream" style="gap:30px;">
+<div class="head">
+<p class="eyebrow">Step 7</p>
+<h2>Make the three files that Linux loads</h2>
+</div>
+<div class="grid3">
+<div class="card rise" style="--i:1;"><p class="tag">tpu_kv260.bit.bin</p><h3>The bitstream</h3><p class="body">Vivado writes a .bit file. bootgen converts it to .bit.bin for the Linux FPGA manager.</p></div>
+<div class="card rise" style="--i:2;"><p class="tag">tpu_kv260.dtbo</p><h3>Device-tree overlay</h3><p class="body">Tells Linux about your AXI registers, IRQs, clocks and AXI port widths.</p></div>
+<div class="card rise" style="--i:3;"><p class="tag">shell.json</p><h3>dfx-mgr descriptor</h3><p class="body">Tells dfx-mgr the shell type. For tpuv1: XRT_FLAT, 1 slot.</p></div>
+</div>
+<div class="code fade" style="--i:4;">
+write_bitstream -force tpu_kv260.bit<br>
+<span class="c"># bit_bin.bif contains:  all: { tpu_kv260.bit }</span><br>
+bootgen -image bit_bin.bif -arch zynqmp -process_bitstream bin<br>
+dtc -@ -I dts -O dtb -o tpu_kv260.dtbo tpu_kv260.dtso
+</div>
+<p class="callout">The firmware-name in the overlay must be the same as the .bit.bin file name. A raw .bit file does not load.</p>
+<p class="src">Sources: Kria SOM apps docs (dfx-mgr, /lib/firmware/xilinx layout); UG908 (write_bitstream); repo tpu-stack/bringup/overlay/tpu_kv260.dtso and scripts/install_app.sh.</p>
+<aside>Keep the three files together in one folder with the same base name. The install script in the repo checks this.</aside>
+</section>
+<section id="deploy">
+<div class="head">
+<p class="eyebrow">Step 8 · Deploy</p>
+<h2>Load the design on the KV260 with Ubuntu for Kria</h2>
+</div>
+<div class="cols-wide" style="flex:1;">
+<div class="stack" style="gap:20px;">
+<p class="tag" style="font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; color:#1F6E8F;">xmutil · the Kria app manager (dfx-mgr)</p>
+<div class="code">
+sudo mkdir -p /lib/firmware/xilinx/tpu_kv260<br>
+sudo cp tpu_kv260.bit.bin tpu_kv260.dtbo shell.json \<br>
+&#160;&#160;/lib/firmware/xilinx/tpu_kv260/<br>
+sudo xmutil listapps<br>
+sudo xmutil unloadapp<br>
+sudo xmutil loadapp tpu_kv260
+</div>
+<p class="tag" style="font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; color:#1F6E8F;">fpgautil · the low-level loader</p>
+<div class="code">
+sudo fpgautil -b tpu_kv260.bit.bin -o tpu_kv260.dtbo<br>
+sudo fpgautil -R <span class="c">  # remove the overlay</span>
+</div>
+</div>
+<div class="stack" style="gap:20px;">
+<h3>Do these steps in this sequence</h3>
+<ol class="bul sm">
+<li>Update the boot firmware. Ubuntu 24.04 needs version 1.02 or newer.</li>
+<li>Copy the three files to the board.</li>
+<li>Unload the active app.</li>
+<li>Load your app.</li>
+<li>Load your driver. Make sure that dmesg shows no errors.</li>
+<li>Read a known register (VERSION or SCRATCH) before you start real work.</li>
+<li>To go back to the default design, load k26-starter-kits.</li>
+</ol>
+</div>
+</div>
+<p class="src">Sources: Kria SOM documentation (xmutil, dfx-mgr, fpgautil); repo tpu-stack/bringup/BRINGUP.md and scripts/install_app.sh.</p>
+<aside>Use xmutil on Kria Ubuntu. It manages the default app, the overlay and the firmware folder for you. fpgautil is useful for quick tests and on other Zynq boards.</aside>
+</section>
+<section id="ila">
+<div class="head">
+<p class="eyebrow">Step 8 · Debug</p>
+<h2>Look inside the running chip with an ILA</h2>
+</div>
+<div class="cols-wide" style="flex:1;">
+<div class="stack" style="gap:20px;">
+<p>The Integrated Logic Analyzer (ILA) is a logic analyzer that you build into the PL. It records real signals at full clock speed.</p>
+<ol class="bul sm">
+<li>Mark the signals: (* mark_debug = "true" *).</li>
+<li>After synthesis, run Set Up Debug. Vivado adds the ILA and a debug hub.</li>
+<li>Implement. Write the bitstream and the .ltx probes file.</li>
+<li>Load the design with xmutil.</li>
+<li>Connect micro-USB J4 (FTDI JTAG) to the PC. Open Hardware Manager.</li>
+<li>Give it the .ltx file. Refresh the device. Do not program it again.</li>
+<li>Set a trigger. Capture the waveform.</li>
+</ol>
+</div>
+<div class="stack" style="gap:24px;">
+<div class="card rise" style="--i:1;">
+<h3>ILA tips</h3>
+<ul class="bul sm">
+<li>The ILA clock must run all the time.</li>
+<li>Each probe uses BRAM. Keep the depth small.</li>
+<li>Add a VIO to drive test inputs from the PC.</li>
+</ul>
+</div>
+<div class="card blue rise" style="--i:2;">
+<h3>Also use</h3>
+<p class="body">Performance counters in your RTL. tpuv1 counts busy cycles and weight stalls. These numbers show where the time goes.</p>
+</div>
+</div>
+</div>
+<p class="src">Sources: UG908 Vivado Programming and Debugging; UG936 Vivado Tutorial: Programming and Debugging; UG1089 (J4 FTDI JTAG/UART).</p>
+<aside>When Linux loads the bitstream, do not program the device again from Vivado. That replaces the design and can hang Linux. Only refresh the device with the .ltx file.</aside>
+</section>
+<section id="gotcha-div" class="statement" style="justify-content:center;" data-transition="fade">
+<p class="eyebrow">Part 3</p>
+<h1 class="rise" style="width:1500px;">Common gotchas</h1>
+<p class="lede rise" style="--i:2; width:1300px;">Most FPGA bugs are not in the logic. They are in time, in clocks, in resets and in the setup of the board.</p>
+<aside>Part 3 lists the errors that cost the most time, first in the RTL, then on the KV260 board.</aside>
+</section>
+<section id="gotcha-rtl">
+<div class="head">
+<p class="eyebrow">Gotchas · in the design</p>
+<h2>Six RTL errors that pass a quick test</h2>
+</div>
+<table class="tbl">
+<tr><th style="width:26%;">Problem</th><th style="width:28%;">What you see</th><th>Prevention</th></tr>
+<tr><td>Simulation and hardware do not agree</td><td>All tests pass. The board fails.</td><td>Do not use delays (#10) or initial values that synthesis ignores. Simulate the netlist for hard cases.</td></tr>
+<tr><td>Latch from an incomplete if or case</td><td>Synthesis warning: latch inferred</td><td>Give each output a default value at the top of always_comb.</td></tr>
+<tr><td>Clock domain crossing</td><td>Rare, random errors</td><td>Use synchronizers and async FIFOs. Run report_cdc.</td></tr>
+<tr><td>Reset not synchronized</td><td>Some flip-flops start in a wrong state</td><td>Assert reset at any time. Release it on the clock edge.</td></tr>
+<tr><td>Width mismatch</td><td>Values are cut or extended with no error</td><td>Run Verilator with -Wall. Read every WIDTH warning.</td></tr>
+<tr><td>Unconstrained path</td><td>Timing is “met”, but the design fails</td><td>Run check_timing. Constrain every clock and every I/O.</td></tr>
+</table>
+<p class="src">Sources: UG949 UltraFast Design Methodology; UG901 Vivado Synthesis; UG906 Design Analysis and Closure; Verilator manual (lint warnings).</p>
+<aside>Each row has a tool that finds the problem early: a lint warning, a synthesis warning, report_cdc or check_timing. Read those reports every build.</aside>
+</section>
+<section id="gotcha-board">
+<div class="head">
+<p class="eyebrow">Gotchas · on the KV260</p>
+<h2>Six board errors from the bring-up notes</h2>
+</div>
+<div class="grid3" style="flex:1;">
+<div class="card rise" style="--i:1;"><h3>CPU hangs on a read</h3><p class="body">Do not read PL addresses when no app is loaded, or when the PL clock is off. Remove your driver before xmutil unloadapp.</p></div>
+<div class="card rise" style="--i:2;"><h3>Registers read wrong lanes</h3><p class="body">The AXI port width in the overlay must agree with the block design. tpuv1 needs HPM0 at 128 bits.</p></div>
+<div class="card rise" style="--i:3;"><h3>The app does not load</h3><p class="body">The firmware-name must equal the .bit.bin name. Convert a raw .bit with bootgen first.</p></div>
+<div class="card blue rise" style="--i:4;"><h3>Old bitstream runs</h3><p class="body">Put a build ID register in the design. Read it after each load. A mismatch means a stale bitstream.</p></div>
+<div class="card blue rise" style="--i:5;"><h3>Pmod I2C or I3C fails</h3><p class="body">The Pmod is LVCMOS33. The internal pull-ups are too weak (75–190 µA). Add external pull-ups.</p></div>
+<div class="card blue rise" style="--i:6;"><h3>Pins are not there</h3><p class="body">The carrier uses only SOM240_1. HDB, HDC, HPB, HPC and the GTH lanes are not available.</p></div>
+</div>
+<p class="src">Sources: repo tpu-stack/bringup/BRINGUP.md (lessons L1, L5, L7); repo README (Pmod, SOM240_1); DS925 (pull-up current); XilinxBoardStore kv260_carrier board files.</p>
+<aside>Also note: on Ubuntu 24.04, an SD card is bound to the first kit that it boots on. Keep the fan on. The fansink cools up to 15 W.</aside>
+</section>
+<section id="speed-div" class="dark" style="justify-content:center;" data-transition="fade">
+<p class="eyebrow">Part 4</p>
+<h1 class="rise" style="width:1500px;">How to make it faster</h1>
+<p class="lede rise" style="--i:2; width:1300px;">Four levers: a faster clock, more parallel units, more memory bandwidth, and less idle time. The tpuv1 TPU is the example.</p>
+<aside>All numbers in Part 4 come from the tpuv1 simulation in jepa-tpu and from the tpuperf model in tpu-stack/perfmodel.</aside>
+</section>
+<section id="speed-model">
+<div class="head">
+<p class="eyebrow">The speed equation</p>
+<h2>Throughput = parallel units × clock × busy fraction</h2>
+</div>
+<div class="grid3">
+<div class="card rise" style="--i:1;"><p class="num">256</p><h3>Parallel units</h3><p class="body">The tpuv1 16×16 array does 256 INT8 multiply-accumulates (MACs) in each cycle.</p></div>
+<div class="card rise" style="--i:2;"><p class="num">100 MHz</p><h3>Clock</h3><p class="body">The PL clock of tpuv1. Peak is 256 × 100 MHz = 25.6 GMAC/s.</p></div>
+<div class="card blue rise" style="--i:3;"><p class="num">78%</p><h3>Busy fraction</h3><p class="body">Measured array use for the JEPA encoder, with weights from on-chip ROM.</p></div>
+</div>
+<p class="callout fade" style="--i:4;">The JEPA encoder needs 81.9 M MACs. At peak, that is 3.2 ms. The simulation measured 4.1 ms of matmul time, so the array is busy 78% of the time. To go faster, increase one of the three terms.</p>
+<p class="src">Sources: repo jepa-tpu/README.md, section 4 (perf counters at 100 MHz); tpuv1 README (16×16 array).</p>
+<aside>Use this equation before you change any RTL. It tells you which lever has the most room. For tpuv1, all three levers have room.</aside>
+</section>
+<section id="pipeline">
+<div class="head">
+<p class="eyebrow">Lever 1 · Clock</p>
+<h2>Pipelining cuts long paths and raises the clock</h2>
+</div>
+<div class="stack fade" style="gap:20px;">
+<div style="display:flex; align-items:center; gap:14px;">
+<p style="width:220px; font-size:26px;"><b>Before</b><br>100 MHz</p>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+<div class="box hot" style="width:880px;"><p class="bt">Multiply + add + requant: 9 ns</p></div>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+</div>
+<div style="display:flex; align-items:center; gap:14px;">
+<p style="width:220px; font-size:26px;"><b>After</b><br>200 MHz</p>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+<div class="box hot" style="width:400px;"><p class="bt">Multiply: 4.5 ns</p></div>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+<div class="box hot" style="width:400px;"><p class="bt">Add + requant: 4.5 ns</p></div>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+</div>
+</div>
+<div class="cols" style="flex:1;">
+<ul class="bul sm">
+<li>Put a register in the middle of a long path. Each part then has less delay.</li>
+<li>Latency increases by one cycle. Throughput can double.</li>
+<li>Use the DSP48E2 internal A, B, M and P registers. They cost no LUTs.</li>
+<li>Register the outputs of BRAM and URAM.</li>
+</ul>
+<div class="card blue rise" style="--i:2;">
+<p class="tag">tpuv1 plan</p>
+<p class="body">100 → 200 MHz gives <b>1.97×</b> on the JEPA encoder (model). It needs pipelined DSPs and registered requant and VPU multipliers. The 49-bit LayerNorm multiplies are the likely critical path.</p>
+</div>
+</div>
+<p class="src">Sources: UG579 UltraScale DSP Slice (pipeline registers); UG949 UltraFast Design Methodology; repo tpu-stack/perfmodel/RECOMMENDATIONS.md, jepa-tpu/README.md section 5. Delays in the drawing are illustrative.</p>
+<aside>The numbers in the drawing show the idea. They are not measured values. The 1.97 times speedup is from the tpuperf model, accurate to about 15 percent.</aside>
+</section>
+<section id="parallel">
+<div class="head">
+<p class="eyebrow">Lever 2 · Parallelism</p>
+<h2>More units do more work in each cycle</h2>
+</div>
+<div class="cols-wide" style="flex:1; align-items:center;">
+<div class="stack" style="gap:20px;">
+<ul class="bul sm">
+<li>Copy a unit N times. Then N operations occur in each cycle.</li>
+<li>A systolic array is a grid of MAC cells. Data moves one cell in each cycle. Each value is used many times.</li>
+<li>DSP packing puts two INT8 multiplies in one DSP48E2.</li>
+<li>Know the limit. A 64×64 array does not fit the XCK26: the DSPs and LUTs are not sufficient.</li>
+</ul>
+<table class="tbl">
+<tr><th style="width:34%;">Array</th><th style="width:33%;">MACs per cycle</th><th>Speedup alone</th></tr>
+<tr><td>16×16 (tpuv1)</td><td>256</td><td>1.00×</td></tr>
+<tr><td>32×32, packed</td><td>1,024</td><td>2.44×</td></tr>
+<tr><td>64×64</td><td>4,096</td><td>Does not fit</td></tr>
+</table>
+</div>
+<div class="stack fade" style="--i:2; gap:16px; align-items:center;">
+<svg aria-label="A 16 by 16 array beside a 32 by 32 array. The large array has four times as many cells." width="640" height="440" viewBox="0 0 640 440">
+<defs>
+<pattern id="c16" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#1F6E8F"/></pattern>
+<pattern id="c32" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#A8471B"/></pattern>
+</defs>
+<rect x="0" y="120" width="192" height="192" fill="url(#c16)"/>
+<rect x="250" y="24" width="384" height="384" fill="url(#c32)"/>
+</svg>
+<div style="display:flex; gap:120px;"><p style="font-size:24px; color:#1F6E8F;"><b>16×16 · 256 cells</b></p><p style="font-size:24px; color:#A8471B;"><b>32×32 · 1,024 cells</b></p></div>
+</div>
+</div>
+<p class="src">Sources: repo tpu-stack/perfmodel/RECOMMENDATIONS.md (tpuperf model, ±15%); UG579 UltraScale DSP Slice; DS987 (1,248 DSPs).</p>
+<aside>Parallel units only help when data arrives fast enough to keep them busy. The 32 by 32 array needs double-wide buffers. That is Lever 3.</aside>
+</section>
+<section id="bandwidth">
+<div class="head">
+<p class="eyebrow">Lever 3 · Memory bandwidth and DMA</p>
+<h2>A fast array that waits for data is a slow array</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="stack" style="gap:24px;">
+<table class="tbl-lg">
+<tr><th style="width:40%;">tpuv1, JEPA encoder</th><th style="width:30%;">Weights from host (AXI)</th><th>Weights from on-chip ROM</th></tr>
+<tr><td>Matmul time</td><td>5.5 ms</td><td>4.1 ms</td></tr>
+<tr><td>Weight stalls</td><td>142k cycles</td><td>0</td></tr>
+<tr><td>Array use</td><td>58%</td><td>78%</td></tr>
+</table>
+<div class="grid2">
+<div class="card rise" style="--i:1;"><p class="num" style="font-size:52px;">19.2 GB/s</p><p class="body">DDR4 peak, shared by all masters</p></div>
+<div class="card blue rise" style="--i:2;"><p class="num" style="font-size:52px;">1.6 GB/s</p><p class="body">One 128-bit HP port at 100 MHz, each direction</p></div>
+</div>
+</div>
+<ul class="bul sm">
+<li>Keep weights and data that you use again in BRAM or URAM.</li>
+<li>Read DDR in long AXI bursts through the HP ports. Do not read one word at a time.</li>
+<li>Use a DMA engine to move data. Then the CPU does not copy data.</li>
+<li>Double-buffer: load the next tile while the array computes the current tile.</li>
+<li>Use more than one HP port when one port is not sufficient.</li>
+</ul>
+</div>
+<p class="src">Sources: repo jepa-tpu/README.md section 4 (perf counters); UG1085 TRM (HP ports); DS987 (DDR4 64-bit, 2400 Mb/s). Port bandwidth is calculated: 16 bytes × 100 MHz.</p>
+<aside>Moving the weights on chip removed all 142 thousand weight stall cycles. Array use went from 58 to 78 percent.</aside>
+</section>
+<section id="overlap">
+<div class="head">
+<p class="eyebrow">Lever 4 · Less idle time</p>
+<h2>Remove control stalls. Then stack the levers.</h2>
+</div>
+<div class="cols-wide" style="flex:1;">
+<div class="stack" style="gap:20px;">
+<p>tpuv1 is control-bound, not MAC-bound. Each output tile waits for SET_CONFIG and SYNC commands to drain. The vector unit runs after the array, not at the same time.</p>
+<table class="tbl">
+<tr><th style="width:56%;">Change (tpuperf model)</th><th style="width:22%;">Alone</th><th>Effort, 1–4</th></tr>
+<tr><td>32×32 array with DSP packing</td><td>2.44×</td><td>4</td></tr>
+<tr><td>200 MHz clock</td><td>1.97×</td><td>4</td></tr>
+<tr><td>Requant table, no per-tile SYNC</td><td>1.16×</td><td>2</td></tr>
+<tr><td>VPU pipelined and overlapped</td><td>1.15×</td><td>3</td></tr>
+<tr><td>Double-buffered weights</td><td>1.00× (1.17× combined)</td><td>2</td></tr>
+<tr><td>Weights in URAM ROM</td><td>1.03×</td><td>1</td></tr>
+</table>
+</div>
+<div class="stack" style="gap:24px; justify-content:center;">
+<div class="card rise" style="--i:1;"><p class="tag">tpuv1 as built</p><p class="num">6.29 ms</p><p class="body">159 images/s</p></div>
+<div class="card blue rise" style="--i:2;"><p class="tag">All changes together</p><p class="num">0.582 ms</p><p class="body">1,717 images/s · 10.8× faster · about 83k LUT, 744 DSP</p></div>
+</div>
+</div>
+<p class="src">Source: repo tpu-stack/perfmodel/RECOMMENDATIONS.md. All values are from a cycle-approximate model, accurate to about ±15%. They are not board measurements.</p>
+<aside>Some changes only help together. Double buffering alone gives nothing on tpuv1. With the 32 by 32 array, removing it costs 17 percent. Measure first, then fix the largest stall.</aside>
+</section>
+<section id="checklist" class="dark">
+<div class="head">
+<p class="eyebrow">Summary</p>
+<h2>A checklist for each KV260 design</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="card rise" style="--i:1;">
+<h3>Before the board</h3>
+<ul class="bul sm">
+<li>Count LUTs, DSPs and RAM before you write RTL.</li>
+<li>Simulate each block against a golden model.</li>
+<li>Run Verilator with -Wall. Read all warnings.</li>
+<li>Constrain every clock and every I/O.</li>
+<li>Make sure that WNS, TNS and WHS are not negative.</li>
+<li>Run report_cdc and check_timing.</li>
+</ul>
+</div>
+<div class="card blue rise" style="--i:2;">
+<h3>On the board</h3>
+<ul class="bul sm">
+<li>Install .bit.bin, .dtbo and shell.json together.</li>
+<li>Unload the old app first.</li>
+<li>Read dmesg and a build ID register after each load.</li>
+<li>Add an ILA before you guess.</li>
+<li>Add performance counters. Measure, then fix the largest stall.</li>
+<li>Keep the fan on.</li>
+</ul>
+</div>
+</div>
+<aside>This is the one slide to keep. Each line is one action.</aside>
+</section>
+<section id="sources">
+<div class="head">
+<p class="eyebrow">Sources</p>
+<h2>Where the facts come from</h2>
+</div>
+<div class="cols" style="flex:1;">
+<table class="tbl">
+<tr><th style="width:36%;">AMD doc</th><th>Title</th></tr>
+<tr><td>DS986</td><td>Kria KV260 Vision AI Starter Kit Data Sheet</td></tr>
+<tr><td>DS987</td><td>Kria K26 SOM Data Sheet</td></tr>
+<tr><td>UG1089</td><td>KV260 Starter Kit User Guide</td></tr>
+<tr><td>UG1085</td><td>Zynq UltraScale+ MPSoC TRM</td></tr>
+<tr><td>UG574 / UG573 / UG579</td><td>CLB / Memory / DSP Slice User Guides</td></tr>
+<tr><td>UG901 / UG904</td><td>Vivado Synthesis / Implementation</td></tr>
+<tr><td>UG903 / UG906 / UG949</td><td>Constraints / Timing Closure / UltraFast Methodology</td></tr>
+<tr><td>UG908</td><td>Vivado Programming and Debugging (ILA)</td></tr>
+</table>
+<div class="stack" style="gap:20px;">
+<h3>From the kv260-builds repo</h3>
+<ul class="bul sm">
+<li>README.md: KV260, K26 and XCK26 specs, with DS and UG references</li>
+<li>jepa-tpu/README.md: Verilator results, perf counters, memory budget</li>
+<li>tpu-stack/bringup/BRINGUP.md: xmutil flow and board lessons</li>
+<li>tpu-stack/perfmodel/RECOMMENDATIONS.md: speedup model</li>
+<li>i3c-mctp/: Pmod constraints and AXI4-Lite control</li>
+</ul>
+<p class="soft" style="font-size:24px;">AMD docs are at docs.amd.com. The repo README lists the versions that it read on 2026-11-28.</p>
+</div>
+</div>
+<aside>All board facts come from AMD documents. All speed numbers come from simulation or the tpuperf model. No number in this deck is a measurement on a real KV260 yet.</aside>
+</section>
+<script>
+(function () {
+  function fit() { document.body.style.zoom = Math.min(1, (window.innerWidth - 16) / 1920); }
+  window.addEventListener('resize', fit); fit();
+  var s = Array.prototype.slice.call(document.querySelectorAll('body > section'));
+  function cur() { var y = window.scrollY + 10, i = 0; s.forEach(function (e, k) { if (e.offsetTop * (parseFloat(document.body.style.zoom) || 1) <= y) i = k; }); return i; }
+  document.addEventListener('keydown', function (e) {
+    var d = (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') ? 1 :
+            (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') ? -1 : 0;
+    if (!d) return; e.preventDefault();
+    var n = s[Math.max(0, Math.min(s.length - 1, cur() + d))]; n.scrollIntoView({ block: 'start' });
+  });
+})();</script>
+</body>
+</html>

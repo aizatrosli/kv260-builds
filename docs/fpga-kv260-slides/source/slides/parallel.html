@@ -1,0 +1,35 @@
+<section id="parallel">
+<div class="head">
+<p class="eyebrow">Lever 2 · Parallelism</p>
+<h2>More units do more work in each cycle</h2>
+</div>
+<div class="cols-wide" style="flex:1; align-items:center;">
+<div class="stack" style="gap:20px;">
+<ul class="bul sm">
+<li>Copy a unit N times. Then N operations occur in each cycle.</li>
+<li>A systolic array is a grid of MAC cells. Data moves one cell in each cycle. Each value is used many times.</li>
+<li>DSP packing puts two INT8 multiplies in one DSP48E2.</li>
+<li>Know the limit. A 64×64 array does not fit the XCK26: the DSPs and LUTs are not sufficient.</li>
+</ul>
+<table class="tbl">
+<tr><th style="width:34%;">Array</th><th style="width:33%;">MACs per cycle</th><th>Speedup alone</th></tr>
+<tr><td>16×16 (tpuv1)</td><td>256</td><td>1.00×</td></tr>
+<tr><td>32×32, packed</td><td>1,024</td><td>2.44×</td></tr>
+<tr><td>64×64</td><td>4,096</td><td>Does not fit</td></tr>
+</table>
+</div>
+<div class="stack fade" style="--i:2; gap:16px; align-items:center;">
+<svg aria-label="A 16 by 16 array beside a 32 by 32 array. The large array has four times as many cells." width="640" height="440" viewBox="0 0 640 440">
+<defs>
+<pattern id="c16" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#1F6E8F"/></pattern>
+<pattern id="c32" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#A8471B"/></pattern>
+</defs>
+<rect x="0" y="120" width="192" height="192" fill="url(#c16)"/>
+<rect x="250" y="24" width="384" height="384" fill="url(#c32)"/>
+</svg>
+<div style="display:flex; gap:120px;"><p style="font-size:24px; color:#1F6E8F;"><b>16×16 · 256 cells</b></p><p style="font-size:24px; color:#A8471B;"><b>32×32 · 1,024 cells</b></p></div>
+</div>
+</div>
+<p class="src">Sources: repo tpu-stack/perfmodel/RECOMMENDATIONS.md (tpuperf model, ±15%); UG579 UltraScale DSP Slice; DS987 (1,248 DSPs).</p>
+<aside>Parallel units only help when data arrives fast enough to keep them busy. The 32 by 32 array needs double-wide buffers. That is Lever 3.</aside>
+</section>

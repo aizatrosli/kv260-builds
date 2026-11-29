@@ -1,0 +1,31 @@
+<section id="checklist" class="dark">
+<div class="head">
+<p class="eyebrow">Summary</p>
+<h2>A checklist for each KV260 design</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="card rise" style="--i:1;">
+<h3>Before the board</h3>
+<ul class="bul sm">
+<li>Count LUTs, DSPs and RAM before you write RTL.</li>
+<li>Simulate each block against a golden model.</li>
+<li>Run Verilator with -Wall. Read all warnings.</li>
+<li>Constrain every clock and every I/O.</li>
+<li>Make sure that WNS, TNS and WHS are not negative.</li>
+<li>Run report_cdc and check_timing.</li>
+</ul>
+</div>
+<div class="card blue rise" style="--i:2;">
+<h3>On the board</h3>
+<ul class="bul sm">
+<li>Install .bit.bin, .dtbo and shell.json together.</li>
+<li>Unload the old app first.</li>
+<li>Read dmesg and a build ID register after each load.</li>
+<li>Add an ILA before you guess.</li>
+<li>Add performance counters. Measure, then fix the largest stall.</li>
+<li>Keep the fan on.</li>
+</ul>
+</div>
+</div>
+<aside>This is the one slide to keep. Each line is one action.</aside>
+</section>

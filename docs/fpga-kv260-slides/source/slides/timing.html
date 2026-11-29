@@ -1,0 +1,36 @@
+<section id="timing">
+<div class="head">
+<p class="eyebrow">Step 6</p>
+<h2>Timing closure: every path must arrive in time</h2>
+</div>
+<div class="cols-wide" style="flex:1;">
+<div class="stack" style="gap:28px;">
+<div style="display:flex; align-items:center; gap:14px;" class="fade">
+<div class="box cool" style="width:120px;"><p class="bt">FF</p><p class="bs">launch</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="box hot" style="width:300px;"><p class="bt">LUTs + wires</p><p class="bs">data path delay</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="box cool" style="width:120px;"><p class="bt">FF</p><p class="bs">capture</p></div>
+</div>
+<p class="callout" style="font-family:'JetBrains Mono', 'Courier New', monospace; font-size:28px;">slack = required time − arrival time<br>At 100 MHz, the budget is 10 ns. At 200 MHz, it is 5 ns.</p>
+<div class="grid3">
+<div class="card rise" style="--i:1;"><p class="num" style="font-size:40px;">WNS ≥ 0</p><p class="body">Worst setup slack</p></div>
+<div class="card rise" style="--i:2;"><p class="num" style="font-size:40px;">TNS = 0</p><p class="body">Sum of all failing setup slack</p></div>
+<div class="card rise" style="--i:3;"><p class="num" style="font-size:40px;">WHS ≥ 0</p><p class="body">Worst hold slack</p></div>
+</div>
+</div>
+<div class="stack" style="gap:20px;">
+<h3>If WNS is negative</h3>
+<ul class="bul sm">
+<li>Add a pipeline register on the long path.</li>
+<li>Use the internal registers of DSPs and RAMs.</li>
+<li>Reduce fanout. Duplicate the source register.</li>
+<li>Constrain every clock and every I/O in the XDC file.</li>
+<li>Run phys_opt_design. Try other strategies after you fix the RTL.</li>
+</ul>
+<p class="soft" style="font-size:26px;"><b>Do not use a bitstream that fails timing.</b> It can work on the bench and fail when the chip is hot.</p>
+</div>
+</div>
+<p class="src">Sources: UG906 Vivado Design Analysis and Closure Techniques; UG903 Using Constraints; UG949 UltraFast Design Methodology.</p>
+<aside>Setup failures depend on the clock period, so a slower clock fixes them. Hold failures do not depend on the clock period. Fix them in the design or let the router add delay.</aside>
+</section>

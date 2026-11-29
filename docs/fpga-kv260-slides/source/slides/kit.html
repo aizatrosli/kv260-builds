@@ -1,0 +1,18 @@
+<section id="kit">
+<div class="head">
+<p class="eyebrow">The board</p>
+<h2>The KV260 is a K26 SOM on a vision carrier card</h2>
+</div>
+<table class="tbl-lg">
+<tr><th style="width:24%;">Item</th><th>KV260 value</th></tr>
+<tr><td>Chip (SoC)</td><td>Zynq UltraScale+ MPSoC XCK26-SFVC784-2LV, speed grade -2, VCCINT 0.72 V</td></tr>
+<tr><td>Processors (PS)</td><td>4× Cortex-A53 at 1333 MHz, 2× Cortex-R5F at 533 MHz, Mali-400 MP2 GPU</td></tr>
+<tr><td>Memory</td><td>4 GB DDR4, 64 bits wide, 2400 Mb/s, non-ECC</td></tr>
+<tr><td>Boot</td><td>64 MB QSPI (boot firmware) and a microSD card (Ubuntu). The KV260 SOM has no eMMC.</td></tr>
+<tr><td>PL I/O on the carrier</td><td>1 Pmod header (the only general-purpose PL GPIO), 3 camera connectors (MIPI)</td></tr>
+<tr><td>Other I/O</td><td>HDMI 1.4, DisplayPort 1.2a, 4× USB 3.0, 1 Gb Ethernet, JTAG/UART on micro-USB J4</td></tr>
+<tr><td>Power and cooling</td><td>12 V, 3 A input. The fansink removes up to 15 W.</td></tr>
+</table>
+<p class="src">Sources: DS986 Product Details, Power, Thermal; DS987 Functional Overview; UG1089 Interfaces. Summary in the repo README.</p>
+<aside>The SOM holds the chip, DDR4 and QSPI. The carrier card holds the connectors. On the KV260 the PL reaches the outside world mostly through the Pmod header and the camera connectors.</aside>
+</section>

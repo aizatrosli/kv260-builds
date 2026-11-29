@@ -1,0 +1,30 @@
+<section id="clocks">
+<div class="head">
+<p class="eyebrow">Clocks and resets</p>
+<h2>Each clock makes a domain. Crossings need care.</h2>
+</div>
+<div class="cols" style="flex:1;">
+<ul class="bul">
+<li>The PS gives the PL four clocks: pl_clk0 to pl_clk3.</li>
+<li>The PL has 4 clock management tiles (CMTs). Use their MMCMs and PLLs to make other frequencies.</li>
+<li>tpuv1 uses pl_clk0 at 100 MHz and pl_resetn0.</li>
+<li>Release reset synchronously to its clock. The Processor System Reset IP does this.</li>
+</ul>
+<div class="stack">
+<div style="display:flex; align-items:center; gap:16px;" class="fade">
+<div class="box cool" style="width:180px;"><p class="bt">Domain A</p><p class="bs">100 MHz</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:48px; height:28px;"></x-shape>
+<div class="box hot" style="width:230px;"><p class="bt">Synchronizer</p><p class="bs">2 flip-flops or async FIFO</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:48px; height:28px;"></x-shape>
+<div class="box cool" style="width:180px;"><p class="bt">Domain B</p><p class="bs">200 MHz</p></div>
+</div>
+<div class="card rise" style="--i:2;">
+<h3>Clock domain crossing (CDC)</h3>
+<p class="body">A signal from one domain can change near the clock edge of the other domain. Then the flip-flop can become metastable.</p>
+<p class="body">For one bit, use two flip-flops in series. For data words, use an asynchronous FIFO or a handshake. Run report_cdc in Vivado.</p>
+</div>
+</div>
+</div>
+<p class="src">Sources: UG1085 Zynq UltraScale+ TRM (PL clocks); DS987 Programmable Logic (4 CMTs); UG949 UltraFast Design Methodology (CDC); tpuv1 kv260_ps.tcl.</p>
+<aside>CDC bugs are rare and random. Simulation does not usually find them. Use the structures on this slide and check them with report_cdc.</aside>
+</section>

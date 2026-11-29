@@ -1,0 +1,35 @@
+<section id="rtl-sim">
+<div class="head">
+<p class="eyebrow">Steps 2 and 3</p>
+<h2>Write the RTL, then prove it in simulation</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="stack" style="gap:24px;">
+<ul class="bul sm">
+<li>Write the design in SystemVerilog. Write one module for each function.</li>
+<li>Write a testbench. It sends inputs and compares outputs to a golden model.</li>
+<li>Use Verilator to compile the RTL into a fast C++ model.</li>
+<li>Run all tests before synthesis. A bug costs minutes here and days on the board.</li>
+</ul>
+<div class="code">
+<span class="c"># build and run one testbench</span><br>
+verilator --binary -j 0 --trace -Wall \<br>
+&#160;&#160;--top-module tb_tpu_core \<br>
+&#160;&#160;tb/tb_tpu_core.sv rtl/*.sv<br>
+./obj_dir/Vtb_tpu_core
+</div>
+</div>
+<div class="stack" style="gap:24px;">
+<div class="card blue rise" style="--i:1;">
+<p class="tag">In this repo</p>
+<p class="body">tpuv1 testbenches: <b>5/5</b>, <b>37/37</b> and <b>62/62</b> pass. The JEPA encoder: all <b>73</b> matmuls and <b>31,744</b> vector-unit rows are bit-exact.</p>
+</div>
+<div class="card rise" style="--i:2;">
+<p class="tag">Gotcha</p>
+<p class="body">Use Verilator 5.030 or newer. Ubuntu’s 5.020 miscompiles the PULP axi_xbar address map. Then every AXI write returns DECERR.</p>
+</div>
+</div>
+</div>
+<p class="src">Sources: Verilator 5 manual (--binary); repo jepa-tpu/README.md, section 1 and 4.</p>
+<aside>Verilator is free and fast. It is cycle-based, so it does not model delays. Use a golden model in Python or C++ and compare bit for bit, as the jepa-tpu work does.</aside>
+</section>

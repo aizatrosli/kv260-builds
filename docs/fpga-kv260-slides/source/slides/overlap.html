@@ -1,0 +1,26 @@
+<section id="overlap">
+<div class="head">
+<p class="eyebrow">Lever 4 · Less idle time</p>
+<h2>Remove control stalls. Then stack the levers.</h2>
+</div>
+<div class="cols-wide" style="flex:1;">
+<div class="stack" style="gap:20px;">
+<p>tpuv1 is control-bound, not MAC-bound. Each output tile waits for SET_CONFIG and SYNC commands to drain. The vector unit runs after the array, not at the same time.</p>
+<table class="tbl">
+<tr><th style="width:56%;">Change (tpuperf model)</th><th style="width:22%;">Alone</th><th>Effort, 1–4</th></tr>
+<tr><td>32×32 array with DSP packing</td><td>2.44×</td><td>4</td></tr>
+<tr><td>200 MHz clock</td><td>1.97×</td><td>4</td></tr>
+<tr><td>Requant table, no per-tile SYNC</td><td>1.16×</td><td>2</td></tr>
+<tr><td>VPU pipelined and overlapped</td><td>1.15×</td><td>3</td></tr>
+<tr><td>Double-buffered weights</td><td>1.00× (1.17× combined)</td><td>2</td></tr>
+<tr><td>Weights in URAM ROM</td><td>1.03×</td><td>1</td></tr>
+</table>
+</div>
+<div class="stack" style="gap:24px; justify-content:center;">
+<div class="card rise" style="--i:1;"><p class="tag">tpuv1 as built</p><p class="num">6.29 ms</p><p class="body">159 images/s</p></div>
+<div class="card blue rise" style="--i:2;"><p class="tag">All changes together</p><p class="num">0.582 ms</p><p class="body">1,717 images/s · 10.8× faster · about 83k LUT, 744 DSP</p></div>
+</div>
+</div>
+<p class="src">Source: repo tpu-stack/perfmodel/RECOMMENDATIONS.md. All values are from a cycle-approximate model, accurate to about ±15%. They are not board measurements.</p>
+<aside>Some changes only help together. Double buffering alone gives nothing on tpuv1. With the 32 by 32 array, removing it costs 17 percent. Measure first, then fix the largest stall.</aside>
+</section>

@@ -1,0 +1,17 @@
+<section id="gotcha-rtl">
+<div class="head">
+<p class="eyebrow">Gotchas · in the design</p>
+<h2>Six RTL errors that pass a quick test</h2>
+</div>
+<table class="tbl">
+<tr><th style="width:26%;">Problem</th><th style="width:28%;">What you see</th><th>Prevention</th></tr>
+<tr><td>Simulation and hardware do not agree</td><td>All tests pass. The board fails.</td><td>Do not use delays (#10) or initial values that synthesis ignores. Simulate the netlist for hard cases.</td></tr>
+<tr><td>Latch from an incomplete if or case</td><td>Synthesis warning: latch inferred</td><td>Give each output a default value at the top of always_comb.</td></tr>
+<tr><td>Clock domain crossing</td><td>Rare, random errors</td><td>Use synchronizers and async FIFOs. Run report_cdc.</td></tr>
+<tr><td>Reset not synchronized</td><td>Some flip-flops start in a wrong state</td><td>Assert reset at any time. Release it on the clock edge.</td></tr>
+<tr><td>Width mismatch</td><td>Values are cut or extended with no error</td><td>Run Verilator with -Wall. Read every WIDTH warning.</td></tr>
+<tr><td>Unconstrained path</td><td>Timing is “met”, but the design fails</td><td>Run check_timing. Constrain every clock and every I/O.</td></tr>
+</table>
+<p class="src">Sources: UG949 UltraFast Design Methodology; UG901 Vivado Synthesis; UG906 Design Analysis and Closure; Verilator manual (lint warnings).</p>
+<aside>Each row has a tool that finds the problem early: a lint warning, a synthesis warning, report_cdc or check_timing. Read those reports every build.</aside>
+</section>

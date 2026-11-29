@@ -1,0 +1,38 @@
+<section id="deploy">
+<div class="head">
+<p class="eyebrow">Step 8 · Deploy</p>
+<h2>Load the design on the KV260 with Ubuntu for Kria</h2>
+</div>
+<div class="cols-wide" style="flex:1;">
+<div class="stack" style="gap:20px;">
+<p class="tag" style="font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; color:#1F6E8F;">xmutil · the Kria app manager (dfx-mgr)</p>
+<div class="code">
+sudo mkdir -p /lib/firmware/xilinx/tpu_kv260<br>
+sudo cp tpu_kv260.bit.bin tpu_kv260.dtbo shell.json \<br>
+&#160;&#160;/lib/firmware/xilinx/tpu_kv260/<br>
+sudo xmutil listapps<br>
+sudo xmutil unloadapp<br>
+sudo xmutil loadapp tpu_kv260
+</div>
+<p class="tag" style="font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; color:#1F6E8F;">fpgautil · the low-level loader</p>
+<div class="code">
+sudo fpgautil -b tpu_kv260.bit.bin -o tpu_kv260.dtbo<br>
+sudo fpgautil -R <span class="c">  # remove the overlay</span>
+</div>
+</div>
+<div class="stack" style="gap:20px;">
+<h3>Do these steps in this sequence</h3>
+<ol class="bul sm">
+<li>Update the boot firmware. Ubuntu 24.04 needs version 1.02 or newer.</li>
+<li>Copy the three files to the board.</li>
+<li>Unload the active app.</li>
+<li>Load your app.</li>
+<li>Load your driver. Make sure that dmesg shows no errors.</li>
+<li>Read a known register (VERSION or SCRATCH) before you start real work.</li>
+<li>To go back to the default design, load k26-starter-kits.</li>
+</ol>
+</div>
+</div>
+<p class="src">Sources: Kria SOM documentation (xmutil, dfx-mgr, fpgautil); repo tpu-stack/bringup/BRINGUP.md and scripts/install_app.sh.</p>
+<aside>Use xmutil on Kria Ubuntu. It manages the default app, the overlay and the firmware folder for you. fpgautil is useful for quick tests and on other Zynq boards.</aside>
+</section>

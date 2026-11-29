@@ -1,0 +1,20 @@
+<section id="bitstream" style="gap:30px;">
+<div class="head">
+<p class="eyebrow">Step 7</p>
+<h2>Make the three files that Linux loads</h2>
+</div>
+<div class="grid3">
+<div class="card rise" style="--i:1;"><p class="tag">tpu_kv260.bit.bin</p><h3>The bitstream</h3><p class="body">Vivado writes a .bit file. bootgen converts it to .bit.bin for the Linux FPGA manager.</p></div>
+<div class="card rise" style="--i:2;"><p class="tag">tpu_kv260.dtbo</p><h3>Device-tree overlay</h3><p class="body">Tells Linux about your AXI registers, IRQs, clocks and AXI port widths.</p></div>
+<div class="card rise" style="--i:3;"><p class="tag">shell.json</p><h3>dfx-mgr descriptor</h3><p class="body">Tells dfx-mgr the shell type. For tpuv1: XRT_FLAT, 1 slot.</p></div>
+</div>
+<div class="code fade" style="--i:4;">
+write_bitstream -force tpu_kv260.bit<br>
+<span class="c"># bit_bin.bif contains:  all: { tpu_kv260.bit }</span><br>
+bootgen -image bit_bin.bif -arch zynqmp -process_bitstream bin<br>
+dtc -@ -I dts -O dtb -o tpu_kv260.dtbo tpu_kv260.dtso
+</div>
+<p class="callout">The firmware-name in the overlay must be the same as the .bit.bin file name. A raw .bit file does not load.</p>
+<p class="src">Sources: Kria SOM apps docs (dfx-mgr, /lib/firmware/xilinx layout); UG908 (write_bitstream); repo tpu-stack/bringup/overlay/tpu_kv260.dtso and scripts/install_app.sh.</p>
+<aside>Keep the three files together in one folder with the same base name. The install script in the repo checks this.</aside>
+</section>

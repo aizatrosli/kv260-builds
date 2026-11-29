@@ -1,0 +1,40 @@
+<section id="ps-pl">
+<div class="head">
+<p class="eyebrow">Inside the XCK26</p>
+<h2>Two halves on one chip: the PS and the PL</h2>
+</div>
+<div style="display:grid; grid-template-columns:1fr 360px 1fr; gap:24px; align-items:stretch;">
+<div class="card blue rise" style="--i:1; gap:16px;">
+<h3>PS · Processing System</h3>
+<p class="body">A fixed Arm computer. It boots Linux.</p>
+<div class="grid2" style="gap:12px;">
+<div class="box cool"><p class="bt">APU</p><p class="bs">4× A53</p></div>
+<div class="box cool"><p class="bt">RPU</p><p class="bs">2× R5F</p></div>
+<div class="box cool"><p class="bt">GPU</p><p class="bs">Mali-400</p></div>
+<div class="box cool"><p class="bt">DDRC</p><p class="bs">to 4 GB DDR4</p></div>
+<div class="box cool"><p class="bt">PMU, CSU</p><p class="bs">power, boot</p></div>
+<div class="box cool"><p class="bt">I/O</p><p class="bs">USB, GEM, SD</p></div>
+</div>
+</div>
+<div class="stack fade" style="--i:3; justify-content:center; gap:24px;">
+<p class="eyebrow" style="text-align:center;">AXI ports</p>
+<div class="stack" style="gap:6px; align-items:center;"><p style="font-size:24px; text-align:center;"><b>HPM0/1_FPD</b><br>PS controls the PL</p><x-shape kind="arrow-right" class="arrow b" style="width:200px; height:40px;"></x-shape></div>
+<div class="stack" style="gap:6px; align-items:center;"><x-shape kind="arrow-left" class="arrow o" style="width:200px; height:40px;"></x-shape><p style="font-size:24px; text-align:center;"><b>HP0–3, HPC0/1, ACP</b><br>PL reads and writes DDR</p></div>
+<div class="stack" style="gap:6px; align-items:center;"><x-shape kind="arrow-right" class="arrow" style="width:200px; height:40px;"></x-shape><p style="font-size:24px; text-align:center;"><b>pl_clk, pl_resetn, IRQ</b></p></div>
+</div>
+<div class="card rise" style="--i:2; gap:16px;">
+<h3>PL · Programmable Logic</h3>
+<p class="body">The FPGA fabric. Your bitstream goes here.</p>
+<div class="grid2" style="gap:12px;">
+<div class="box hot"><p class="bt">CLB</p><p class="bs">LUT + FF</p></div>
+<div class="box hot"><p class="bt">DSP48E2</p><p class="bs">multiply-add</p></div>
+<div class="box hot"><p class="bt">BRAM</p><p class="bs">36 Kb blocks</p></div>
+<div class="box hot"><p class="bt">URAM</p><p class="bs">288 Kb blocks</p></div>
+<div class="box hot"><p class="bt">CMT</p><p class="bs">MMCM, PLL</p></div>
+<div class="box hot"><p class="bt">I/O banks</p><p class="bs">HDA, HPA</p></div>
+</div>
+</div>
+</div>
+<p class="src">Sources: UG1085 Zynq UltraScale+ TRM (PS-PL interfaces); DS987 Processing System, Programmable Logic.</p>
+<aside>The PS and PL share one die. The PS masters the PL through HPM ports for control registers. The PL masters DDR through HP or HPC ports for data. The PS also gives the PL its clocks, resets and interrupts.</aside>
+</section>
