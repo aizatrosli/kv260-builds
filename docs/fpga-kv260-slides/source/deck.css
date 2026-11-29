@@ -1,0 +1,114 @@
+:root {
+  --dark: #10202A;
+  --light: #F4F2EC;
+  --ink: #1B2A33;
+  --soft: #4A5862;
+  --soft-d: #B9C7CF;
+  --panel: #E6E2D7;
+  --panel-d: #1B3240;
+  --orange: #A8471B;
+  --orange-d: #F08A4B;
+  --blue: #1F6E8F;
+  --blue-d: #6CC3E0;
+  --code-bg: #0B151C;
+}
+
+body { font-family: 'Inter', Arial, sans-serif; color: var(--ink); }
+
+section {
+  background: var(--light);
+  color: var(--ink);
+  padding: 128px 128px 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  counter-increment: page;
+}
+section::after {
+  content: counter(page);
+  position: absolute;
+  right: 128px;
+  bottom: 64px;
+  font-size: 24px;
+  color: var(--soft);
+}
+section.dark { background: var(--dark); color: var(--light); }
+section.dark::after { color: var(--soft-d); }
+section.statement { background: var(--orange); color: var(--light); }
+section.statement::after { color: var(--light); }
+
+h1 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 104px; font-weight: 700; line-height: 1.05; letter-spacing: -1px; }
+h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 60px; font-weight: 700; line-height: 1.1; color: var(--ink); }
+.dark h2 { color: var(--light); }
+h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 36px; font-weight: 600; line-height: 1.2; }
+p { font-size: 30px; line-height: 1.4; }
+li { font-size: 30px; line-height: 1.4; }
+
+.eyebrow { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; font-weight: 600; letter-spacing: 2px; color: var(--orange); text-transform: uppercase; }
+.dark .eyebrow { color: var(--orange-d); }
+.statement .eyebrow { color: var(--light); }
+.lede { font-size: 36px; line-height: 1.35; color: var(--soft); }
+.dark .lede { color: var(--soft-d); }
+.statement .lede { color: var(--light); }
+.soft { color: var(--soft); }
+.dark .soft { color: var(--soft-d); }
+.head { display: flex; flex-direction: column; gap: 12px; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+.cols-wide { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+
+.card { background: var(--panel); border-radius: 16px; padding: 28px 32px; display: flex; flex-direction: column; gap: 10px; border-top: 6px solid var(--orange); }
+.card.blue { border-top: 6px solid var(--blue); }
+.dark .card { background: var(--panel-d); border-top: 6px solid var(--orange-d); }
+.dark .card.blue { border-top: 6px solid var(--blue-d); }
+.card .body { font-size: 26px; line-height: 1.4; color: var(--soft); }
+.dark .card .body { color: var(--soft-d); }
+.card .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 64px; font-weight: 700; line-height: 1; color: var(--orange); }
+.card.blue .num { color: var(--blue); }
+.dark .card .num { color: var(--orange-d); }
+.card .tag { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; color: var(--blue); }
+.dark .card .tag { color: var(--blue-d); }
+
+.bul { display: flex; flex-direction: column; gap: 14px; padding-left: 36px; }
+.bul li { font-size: 30px; }
+.bul.sm li { font-size: 27px; }
+
+.code { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.55; background: var(--code-bg); color: #D9E4EA; padding: 28px 32px; border-radius: 12px; }
+.code .c { color: #8FA3AE; }
+.code .k { color: #F08A4B; }
+
+.src { position: absolute; left: 128px; bottom: 64px; width: 1460px; font-size: 24px; color: var(--soft); }
+.dark .src { color: var(--soft-d); }
+
+.callout { background: var(--dark); color: var(--light); border-radius: 16px; padding: 28px 36px; font-size: 30px; line-height: 1.4; }
+.dark .callout { background: var(--orange); }
+
+.tbl { font-size: 26px; color: var(--ink); }
+.tbl-lg { font-size: 30px; color: var(--ink); }
+
+/* boxes used in drawn diagrams */
+.box { background: var(--panel); border: 3px solid var(--ink); border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; }
+.box .bt { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 28px; font-weight: 700; text-align: center; }
+.box .bs { font-size: 24px; color: var(--soft); text-align: center; }
+.box.hot { background: #F6D9C8; border-color: var(--orange); }
+.box.cool { background: #D3E6EE; border-color: var(--blue); }
+.arrow { background: var(--ink); width: 64px; height: 32px; }
+.arrow.o { background: var(--orange); }
+.arrow.b { background: var(--blue); }
+
+.big { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 120px; font-weight: 700; line-height: 1; }
+
+.rise { animation: rise 520ms ease-out both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0px); }
+}
+.fade { animation: fadein 700ms ease-out both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes fadein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

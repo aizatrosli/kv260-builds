@@ -1,0 +1,36 @@
+<section id="axi">
+<div class="head">
+<p class="eyebrow">Interconnect</p>
+<h2>AXI is the language that blocks use to talk</h2>
+</div>
+<div class="grid3">
+<div class="card rise" style="--i:1;"><p class="tag">AXI4</p><h3>Memory-mapped bursts</h3><p class="body">Address plus up to 256 data beats. Use it for DMA and DDR access.</p></div>
+<div class="card rise" style="--i:2;"><p class="tag">AXI4-Lite</p><h3>Single registers</h3><p class="body">One 32-bit read or write at a time. Use it for control registers.</p></div>
+<div class="card rise" style="--i:3;"><p class="tag">AXI4-Stream</p><h3>A flow of data</h3><p class="body">No address. Data moves from one block to the next. Use it in pipelines.</p></div>
+</div>
+<div class="cols-wide" style="flex:1; align-items:center;">
+<div class="stack">
+<h3>The VALID / READY handshake</h3>
+<p>The sender sets VALID when its data is ready. The receiver sets READY when it can take data. A transfer occurs only on a clock edge where both are high.</p>
+<p class="soft">Do not make VALID wait for READY. This can stop the bus for all time.</p>
+</div>
+<div class="fade" style="--i:4; display:flex; flex-direction:column; gap:8px;">
+<div style="display:flex; gap:16px; align-items:center;">
+<div style="display:flex; flex-direction:column; width:110px;">
+<div style="height:80px; display:flex; align-items:center;"><p style="font-size:24px;">clk</p></div>
+<div style="height:80px; display:flex; align-items:center;"><p style="font-size:24px; color:#1F6E8F;"><b>VALID</b></p></div>
+<div style="height:80px; display:flex; align-items:center;"><p style="font-size:24px; color:#A8471B;"><b>READY</b></p></div>
+</div>
+<svg aria-label="Waveform: clock, VALID and READY. The transfer occurs at the one edge where both are high." width="620" height="240" viewBox="0 0 620 240">
+<rect x="270" y="0" width="50" height="240" fill="#A8471B" opacity="0.16"/>
+<path d="M10 60 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40 v40 h40 v-40 h40" stroke="#1B2A33" stroke-width="4" fill="none"/>
+<path d="M10 140 h120 v-40 h200 v40 h280" stroke="#1F6E8F" stroke-width="6" fill="none"/>
+<path d="M10 220 h200 v-40 h120 v40 h280" stroke="#A8471B" stroke-width="6" fill="none"/>
+</svg>
+</div>
+<p style="font-size:24px; padding-left:340px;" class="soft">Transfer: both high at this edge</p>
+</div>
+</div>
+<p class="src">Sources: Arm AMBA AXI and ACE Protocol Specification (IHI 0022); UG1037 Vivado AXI Reference Guide.</p>
+<aside>Most PL blocks in Vivado use AXI. Use AXI4-Lite for the control registers that the CPU reads and writes. Use AXI4 for DMA to DDR. Use AXI4-Stream between processing stages.</aside>
+</section>

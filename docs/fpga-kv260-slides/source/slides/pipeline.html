@@ -1,0 +1,36 @@
+<section id="pipeline">
+<div class="head">
+<p class="eyebrow">Lever 1 · Clock</p>
+<h2>Pipelining cuts long paths and raises the clock</h2>
+</div>
+<div class="stack fade" style="gap:20px;">
+<div style="display:flex; align-items:center; gap:14px;">
+<p style="width:220px; font-size:26px;"><b>Before</b><br>100 MHz</p>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+<div class="box hot" style="width:880px;"><p class="bt">Multiply + add + requant: 9 ns</p></div>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+</div>
+<div style="display:flex; align-items:center; gap:14px;">
+<p style="width:220px; font-size:26px;"><b>After</b><br>200 MHz</p>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+<div class="box hot" style="width:400px;"><p class="bt">Multiply: 4.5 ns</p></div>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+<div class="box hot" style="width:400px;"><p class="bt">Add + requant: 4.5 ns</p></div>
+<div class="box cool" style="width:80px;"><p class="bt">FF</p></div>
+</div>
+</div>
+<div class="cols" style="flex:1;">
+<ul class="bul sm">
+<li>Put a register in the middle of a long path. Each part then has less delay.</li>
+<li>Latency increases by one cycle. Throughput can double.</li>
+<li>Use the DSP48E2 internal A, B, M and P registers. They cost no LUTs.</li>
+<li>Register the outputs of BRAM and URAM.</li>
+</ul>
+<div class="card blue rise" style="--i:2;">
+<p class="tag">tpuv1 plan</p>
+<p class="body">100 → 200 MHz gives <b>1.97×</b> on the JEPA encoder (model). It needs pipelined DSPs and registered requant and VPU multipliers. The 49-bit LayerNorm multiplies are the likely critical path.</p>
+</div>
+</div>
+<p class="src">Sources: UG579 UltraScale DSP Slice (pipeline registers); UG949 UltraFast Design Methodology; repo tpu-stack/perfmodel/RECOMMENDATIONS.md, jepa-tpu/README.md section 5. Delays in the drawing are illustrative.</p>
+<aside>The numbers in the drawing show the idea. They are not measured values. The 1.97 times speedup is from the tpuperf model, accurate to about 15 percent.</aside>
+</section>

@@ -1,0 +1,29 @@
+<section id="fpga-idea">
+<div class="head">
+<p class="eyebrow">The main idea</p>
+<h2>A CPU runs a program. An FPGA is the circuit.</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="card blue rise" style="--i:1;">
+<p class="tag">CPU · the PS side of the KV260</p>
+<h3>One instruction after the other</h3>
+<ul class="bul sm">
+<li>The CPU reads an instruction, does it, then reads the next one.</li>
+<li>The hardware is fixed. Only the program changes.</li>
+<li>The four A53 cores run at up to 1333 MHz.</li>
+</ul>
+</div>
+<div class="card rise" style="--i:2;">
+<p class="tag">FPGA · the PL side of the KV260</p>
+<h3>Many small circuits at the same time</h3>
+<ul class="bul sm">
+<li>The PL is a grid of logic blocks and programmable wires.</li>
+<li>A bitstream sets each block and each wire switch.</li>
+<li>All parts of the circuit operate at each clock edge, in parallel.</li>
+</ul>
+</div>
+</div>
+<p class="callout">Speed comes from parallel hardware, not from a fast clock. At 100 MHz, the tpuv1 array does 256 multiply-accumulates in each cycle.</p>
+<p class="src">Sources: DS987 Processing System (A53 FMAX); tpuv1 README (100 MHz, 16×16 array).</p>
+<aside>The key mental model. On a CPU you change the instructions. On an FPGA you change the hardware itself. The PL does not fetch instructions unless you build a processor in it.</aside>
+</section>

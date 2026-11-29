@@ -1,0 +1,29 @@
+<section id="flow">
+<div class="head">
+<p class="eyebrow">The lifecycle</p>
+<h2>Eight steps from an idea to running hardware</h2>
+</div>
+<div class="stack" style="gap:28px;">
+<div style="display:flex; align-items:center; gap:14px;">
+<div class="card rise" style="--i:1; flex:1;"><p class="tag">1 · Specify</p><p class="body">Interfaces, clock, resources, the golden model</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card rise" style="--i:2; flex:1;"><p class="tag">2 · Write RTL</p><p class="body">SystemVerilog or Verilog → .sv files</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card rise" style="--i:3; flex:1;"><p class="tag">3 · Simulate</p><p class="body">Verilator testbench → pass/fail, waveforms</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card rise" style="--i:4; flex:1;"><p class="tag">4 · Synthesize</p><p class="body">Vivado synth_design → netlist .dcp</p></div>
+</div>
+<div style="display:flex; align-items:center; gap:14px;">
+<div class="card blue rise" style="--i:5; flex:1;"><p class="tag">5 · Implement</p><p class="body">Place and route → routed .dcp</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card blue rise" style="--i:6; flex:1;"><p class="tag">6 · Close timing</p><p class="body">WNS, TNS, WHS all OK → timing report</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card blue rise" style="--i:7; flex:1;"><p class="tag">7 · Bitstream</p><p class="body">.bit → bootgen → .bit.bin + .dtbo</p></div>
+<x-shape kind="arrow-right" class="arrow" style="width:40px; height:24px;"></x-shape>
+<div class="card blue rise" style="--i:8; flex:1;"><p class="tag">8 · Deploy, debug</p><p class="body">xmutil loadapp, ILA, perf counters</p></div>
+</div>
+</div>
+<p class="callout">If a step fails, go back. The most frequent loop is from step 6 (timing) to step 2 (RTL). The most expensive bug is one that step 3 did not find.</p>
+<p class="src">Sources: UG892 Vivado Design Flows Overview; UG949 UltraFast Design Methodology; repo tpu-stack/bringup/BRINGUP.md (Vivado 2025.2 for tpuv1).</p>
+<aside>Steps 1 to 3 run on any PC with free tools. Steps 4 to 7 need Vivado. Step 8 runs on the KV260 with Ubuntu for Kria.</aside>
+</section>

@@ -1,0 +1,20 @@
+<section id="memory">
+<div class="head">
+<p class="eyebrow">Memory</p>
+<h2>Near memory is fast. Far memory is big.</h2>
+</div>
+<table class="tbl">
+<tr><th style="width:24%;">Memory</th><th style="width:20%;">Size on the KV260</th><th style="width:22%;">Read latency</th><th>Use it for</th></tr>
+<tr><td>Flip-flops</td><td>234,240 bits</td><td>0 (same cycle)</td><td>Pipeline stages, state, counters</td></tr>
+<tr><td>Distributed RAM (LUTRAM)</td><td>3.5 Mb</td><td>0 to 1 cycle</td><td>Small FIFOs, small lookup tables</td></tr>
+<tr><td>Block RAM (BRAM)</td><td>5.1 Mb</td><td>1 to 2 cycles</td><td>FIFOs, line buffers, ROMs</td></tr>
+<tr><td>UltraRAM (URAM)</td><td>18 Mb</td><td>1 cycle, more with output registers</td><td>Large buffers, model weights</td></tr>
+<tr><td>DDR4, through the PS</td><td>4 GB</td><td>Tens to hundreds of cycles</td><td>Frames, datasets, anything large</td></tr>
+</table>
+<div class="grid2">
+<div class="card rise" style="--i:1;"><p class="num">19.2 GB/s</p><p class="body">Peak DDR4 bandwidth: 64 bits × 2400 MT/s. All PS and PL masters share it.</p></div>
+<div class="card blue rise" style="--i:2;"><p class="num">1 MiB</p><p class="body">The tpuv1 Unified Buffer. It uses most of the 10.8 Mb of RAM that tpuv1 needs.</p></div>
+</div>
+<p class="src">Sources: DS987 Programmable Logic and Functional Overview; UG573 Memory Resources; jepa-tpu README. Latencies are typical values, not limits.</p>
+<aside>Rule of thumb: keep the data that you use often in BRAM or URAM. Use DDR only for large data, and read it in long bursts.</aside>
+</section>

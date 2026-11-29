@@ -1,0 +1,39 @@
+<section id="synth-impl">
+<div class="head">
+<p class="eyebrow">Steps 4 and 5</p>
+<h2>Synthesis makes a netlist. Implementation places it.</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="stack" style="gap:24px;">
+<div class="card rise" style="--i:1;">
+<h3>Synthesis</h3>
+<p class="body">Vivado reads the RTL. It makes a netlist of LUTs, flip-flops, DSPs and RAMs.</p>
+<p class="body">Read report_utilization. Make sure that the design fits. Read all warnings: a latch or a removed signal is often a bug.</p>
+</div>
+<div class="card blue rise" style="--i:2;">
+<h3>Implementation</h3>
+<p class="body">Placement puts each cell on a site of the die. Routing connects the cells with real wires. After routing, the delays are real.</p>
+</div>
+</div>
+<div class="stack" style="gap:24px;">
+<div class="code">
+synth_design -top kv260_top \<br>
+&#160;&#160;-part xck26-sfvc784-2LV-c<br>
+opt_design<br>
+place_design<br>
+phys_opt_design<br>
+route_design<br>
+report_timing_summary -file timing.rpt<br>
+report_utilization -file util.rpt
+</div>
+<table class="tbl">
+<tr><th style="width:40%;">tpuv1 at 100 MHz</th><th style="width:30%;">Used</th><th>Of XCK26</th></tr>
+<tr><td>LUT</td><td>32.2k</td><td>27%</td></tr>
+<tr><td>DSP</td><td>328</td><td>26%</td></tr>
+<tr><td>BRAM36 / URAM</td><td>44 / 32</td><td>31% / 50%</td></tr>
+</table>
+</div>
+</div>
+<p class="src">Sources: UG901 Vivado Synthesis; UG904 Vivado Implementation; tpuv1 README (resource use), quoted in tpu-stack/bringup/BRINGUP.md.</p>
+<aside>In project mode, the Vivado GUI runs these same commands. Non-project Tcl, as shown, is easier to repeat and to put in version control.</aside>
+</section>

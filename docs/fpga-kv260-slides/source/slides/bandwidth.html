@@ -1,0 +1,29 @@
+<section id="bandwidth">
+<div class="head">
+<p class="eyebrow">Lever 3 · Memory bandwidth and DMA</p>
+<h2>A fast array that waits for data is a slow array</h2>
+</div>
+<div class="cols" style="flex:1;">
+<div class="stack" style="gap:24px;">
+<table class="tbl-lg">
+<tr><th style="width:40%;">tpuv1, JEPA encoder</th><th style="width:30%;">Weights from host (AXI)</th><th>Weights from on-chip ROM</th></tr>
+<tr><td>Matmul time</td><td>5.5 ms</td><td>4.1 ms</td></tr>
+<tr><td>Weight stalls</td><td>142k cycles</td><td>0</td></tr>
+<tr><td>Array use</td><td>58%</td><td>78%</td></tr>
+</table>
+<div class="grid2">
+<div class="card rise" style="--i:1;"><p class="num" style="font-size:52px;">19.2 GB/s</p><p class="body">DDR4 peak, shared by all masters</p></div>
+<div class="card blue rise" style="--i:2;"><p class="num" style="font-size:52px;">1.6 GB/s</p><p class="body">One 128-bit HP port at 100 MHz, each direction</p></div>
+</div>
+</div>
+<ul class="bul sm">
+<li>Keep weights and data that you use again in BRAM or URAM.</li>
+<li>Read DDR in long AXI bursts through the HP ports. Do not read one word at a time.</li>
+<li>Use a DMA engine to move data. Then the CPU does not copy data.</li>
+<li>Double-buffer: load the next tile while the array computes the current tile.</li>
+<li>Use more than one HP port when one port is not sufficient.</li>
+</ul>
+</div>
+<p class="src">Sources: repo jepa-tpu/README.md section 4 (perf counters); UG1085 TRM (HP ports); DS987 (DDR4 64-bit, 2400 Mb/s). Port bandwidth is calculated: 16 bytes × 100 MHz.</p>
+<aside>Moving the weights on chip removed all 142 thousand weight stall cycles. Array use went from 58 to 78 percent.</aside>
+</section>

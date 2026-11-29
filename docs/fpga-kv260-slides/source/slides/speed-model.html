@@ -1,0 +1,14 @@
+<section id="speed-model">
+<div class="head">
+<p class="eyebrow">The speed equation</p>
+<h2>Throughput = parallel units × clock × busy fraction</h2>
+</div>
+<div class="grid3">
+<div class="card rise" style="--i:1;"><p class="num">256</p><h3>Parallel units</h3><p class="body">The tpuv1 16×16 array does 256 INT8 multiply-accumulates (MACs) in each cycle.</p></div>
+<div class="card rise" style="--i:2;"><p class="num">100 MHz</p><h3>Clock</h3><p class="body">The PL clock of tpuv1. Peak is 256 × 100 MHz = 25.6 GMAC/s.</p></div>
+<div class="card blue rise" style="--i:3;"><p class="num">78%</p><h3>Busy fraction</h3><p class="body">Measured array use for the JEPA encoder, with weights from on-chip ROM.</p></div>
+</div>
+<p class="callout fade" style="--i:4;">The JEPA encoder needs 81.9 M MACs. At peak, that is 3.2 ms. The simulation measured 4.1 ms of matmul time, so the array is busy 78% of the time. To go faster, increase one of the three terms.</p>
+<p class="src">Sources: repo jepa-tpu/README.md, section 4 (perf counters at 100 MHz); tpuv1 README (16×16 array).</p>
+<aside>Use this equation before you change any RTL. It tells you which lever has the most room. For tpuv1, all three levers have room.</aside>
+</section>

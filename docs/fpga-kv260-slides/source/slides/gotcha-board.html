@@ -1,0 +1,16 @@
+<section id="gotcha-board">
+<div class="head">
+<p class="eyebrow">Gotchas · on the KV260</p>
+<h2>Six board errors from the bring-up notes</h2>
+</div>
+<div class="grid3" style="flex:1;">
+<div class="card rise" style="--i:1;"><h3>CPU hangs on a read</h3><p class="body">Do not read PL addresses when no app is loaded, or when the PL clock is off. Remove your driver before xmutil unloadapp.</p></div>
+<div class="card rise" style="--i:2;"><h3>Registers read wrong lanes</h3><p class="body">The AXI port width in the overlay must agree with the block design. tpuv1 needs HPM0 at 128 bits.</p></div>
+<div class="card rise" style="--i:3;"><h3>The app does not load</h3><p class="body">The firmware-name must equal the .bit.bin name. Convert a raw .bit with bootgen first.</p></div>
+<div class="card blue rise" style="--i:4;"><h3>Old bitstream runs</h3><p class="body">Put a build ID register in the design. Read it after each load. A mismatch means a stale bitstream.</p></div>
+<div class="card blue rise" style="--i:5;"><h3>Pmod I2C or I3C fails</h3><p class="body">The Pmod is LVCMOS33. The internal pull-ups are too weak (75–190 µA). Add external pull-ups.</p></div>
+<div class="card blue rise" style="--i:6;"><h3>Pins are not there</h3><p class="body">The carrier uses only SOM240_1. HDB, HDC, HPB, HPC and the GTH lanes are not available.</p></div>
+</div>
+<p class="src">Sources: repo tpu-stack/bringup/BRINGUP.md (lessons L1, L5, L7); repo README (Pmod, SOM240_1); DS925 (pull-up current); XilinxBoardStore kv260_carrier board files.</p>
+<aside>Also note: on Ubuntu 24.04, an SD card is bound to the first kit that it boots on. Keep the fan on. The fansink cools up to 15 W.</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="blocks">
+<div class="head">
+<p class="eyebrow">PL resources</p>
+<h2>The building blocks of the XCK26 fabric</h2>
+</div>
+<div class="grid3" style="flex:1;">
+<div class="card rise" style="--i:1;"><p class="num">117,120</p><h3>LUTs</h3><p class="body">6-input lookup tables. Each one makes any logic function of 6 inputs.</p></div>
+<div class="card rise" style="--i:2;"><p class="num">234,240</p><h3>Flip-flops</h3><p class="body">Each one holds one bit from one clock edge to the next.</p></div>
+<div class="card rise" style="--i:3;"><p class="num">1,248</p><h3>DSP48E2 slices</h3><p class="body">A 27×18 multiplier and a 48-bit adder. Use them for all math.</p></div>
+<div class="card blue rise" style="--i:4;"><p class="num">5.1 Mb</p><h3>Block RAM</h3><p class="body">144 blocks of 36 Kb. Dual-port. For FIFOs, buffers and ROMs.</p></div>
+<div class="card blue rise" style="--i:5;"><p class="num">18 Mb</p><h3>UltraRAM</h3><p class="body">64 blocks of 288 Kb, 72 bits wide. For large buffers and weights.</p></div>
+<div class="card blue rise" style="--i:6;"><p class="num">2.9 MB</p><h3>All on-chip RAM</h3><p class="body">BRAM plus URAM. This is the budget for a model that stays on chip.</p></div>
+</div>
+<p class="src">Source: DS987 Programmable Logic, Table 1. The 2.9 MB total is calculated in the repo README.</p>
+<aside>Count these resources first when you plan a design. The jepa-tpu work found that a hard-coded model on this board must be about 1 to 1.5 million INT8 parameters, because of the 2.9 MB of on-chip RAM.</aside>
+</section>

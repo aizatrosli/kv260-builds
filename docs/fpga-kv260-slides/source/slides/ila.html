@@ -1,0 +1,36 @@
+<section id="ila">
+<div class="head">
+<p class="eyebrow">Step 8 · Debug</p>
+<h2>Look inside the running chip with an ILA</h2>
+</div>
+<div class="cols-wide" style="flex:1;">
+<div class="stack" style="gap:20px;">
+<p>The Integrated Logic Analyzer (ILA) is a logic analyzer that you build into the PL. It records real signals at full clock speed.</p>
+<ol class="bul sm">
+<li>Mark the signals: (* mark_debug = "true" *).</li>
+<li>After synthesis, run Set Up Debug. Vivado adds the ILA and a debug hub.</li>
+<li>Implement. Write the bitstream and the .ltx probes file.</li>
+<li>Load the design with xmutil.</li>
+<li>Connect micro-USB J4 (FTDI JTAG) to the PC. Open Hardware Manager.</li>
+<li>Give it the .ltx file. Refresh the device. Do not program it again.</li>
+<li>Set a trigger. Capture the waveform.</li>
+</ol>
+</div>
+<div class="stack" style="gap:24px;">
+<div class="card rise" style="--i:1;">
+<h3>ILA tips</h3>
+<ul class="bul sm">
+<li>The ILA clock must run all the time.</li>
+<li>Each probe uses BRAM. Keep the depth small.</li>
+<li>Add a VIO to drive test inputs from the PC.</li>
+</ul>
+</div>
+<div class="card blue rise" style="--i:2;">
+<h3>Also use</h3>
+<p class="body">Performance counters in your RTL. tpuv1 counts busy cycles and weight stalls. These numbers show where the time goes.</p>
+</div>
+</div>
+</div>
+<p class="src">Sources: UG908 Vivado Programming and Debugging; UG936 Vivado Tutorial: Programming and Debugging; UG1089 (J4 FTDI JTAG/UART).</p>
+<aside>When Linux loads the bitstream, do not program the device again from Vivado. That replaces the design and can hang Linux. Only refresh the device with the .ltx file.</aside>
+</section>
